@@ -1,0 +1,23 @@
+window.addEventListener("load", () => {
+  const state = window.BRO.state;
+  if (!state) return;
+
+  window.BRO.Character1.enhance(state.player);
+  window.BRO.Graphics1.initRain(state.scene);
+  window.BRO.Map2.buildWorldExpansion(state.scene);
+  window.BRO.Traffic1.init(state.scene);
+  window.BRO.Cheats1.init(state);
+
+  window.addEventListener("keydown", (e) => {
+    const k = e.key.toLowerCase();
+    if (k === "o" && state.activeBus.toggleDoor) state.activeBus.toggleDoor();
+    if (k === "r") window.BRO.Graphics1.toggleRain();
+  });
+
+  function loopExt() {
+    requestAnimationFrame(loopExt);
+    window.BRO.Traffic1.update();
+    window.BRO.Graphics1.updateRain(state.player.mesh.position);
+  }
+  loopExt();
+});
