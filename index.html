@@ -1,80 +1,140 @@
-(function initLoadingApp() {
-  const overlay = document.getElementById("intro-overlay");
-  if (!overlay) return;
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bangladesh Rank One</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body { overflow: hidden; background: #050505; color: #fff; user-select: none; }
+    canvas { display: block; width: 100vw; height: 100vh; }
 
-  // লোডিং অ্যাপের স্টাইলিশ কন্টেইনার তৈরি
-  overlay.innerHTML = `
-    <div id="bro-load-wrap" style="
-      position:relative; width:100vw; height:100vh; overflow:hidden;
-      background:radial-gradient(circle at center, #064e3b 0%, #020617 85%);
-      display:flex; flex-direction:column; align-items:center; justify-content:center;">
-      
-      <img id="bro-cover-img" src="assets/loading_cover.jpg" alt="Bangladesh Rank One"
-        style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
-               animation: broZoom 14s ease-in-out infinite alternate; opacity:0.92;"
-        onerror="this.style.display='none'; document.getElementById('bro-svg-fallback').style.display='flex';" />
-
-      <!-- ছবি না থাকলে বিল্ট-ইন পতাকা + মুক্তিযুদ্ধ ও প্রকৃতির ভেক্টর ব্যাকআপ -->
-      <div id="bro-svg-fallback" style="
-        display:none; flex-direction:column; align-items:center; justify-content:center;
-        width:92%; max-width:860px; padding:48px 28px; border-radius:18px;
-        border:2px solid rgba(255,255,255,0.18);
-        background:linear-gradient(135deg, rgba(0,106,78,0.92), rgba(15,23,42,0.94));
-        box-shadow:0 25px 70px rgba(0,0,0,0.85); text-align:center;">
-        <div style="width:160px; height:96px; background:#006a4e; border-radius:8px; position:relative;
-                    display:flex; align-items:center; justify-content:center; margin-bottom:20px;
-                    box-shadow:0 10px 30px rgba(0,0,0,0.5);">
-          <div style="width:54px; height:54px; background:#f42a41; border-radius:50%;"></div>
-        </div>
-        <h1 style="font-size:44px; font-weight:900; letter-spacing:2px; color:#fff;
-                   text-shadow:0 4px 20px rgba(0,0,0,0.9);">বাংলাদেশ র‍্যাংক ওয়ান</h1>
-        <p style="font-size:15px; color:#fde047; margin-top:6px; letter-spacing:3px;">
-          BANGLADESH RANK ONE • ১৯৭১ ও সবুজ প্রকৃতি
-        </p>
-      </div>
-
-      <!-- নিচে GTA 6 স্টাইল লোডিং বার -->
-      <div style="position:absolute; bottom:38px; width:min(420px, 86vw); z-index:5;
-                  background:rgba(0,0,0,0.65); padding:14px 18px; border-radius:12px;
-                  backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,0.15);">
-        <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:8px; color:#e2e8f0;">
-          <span>লোডিং হচ্ছে... বাংলাদেশ র‍্যাংক ওয়ান</span>
-          <span id="bro-load-pct">0%</span>
-        </div>
-        <div style="width:100%; height:8px; background:#1e293b; border-radius:99px; overflow:hidden;">
-          <div id="bro-load-fill" style="width:0%; height:100%; background:linear-gradient(90deg,#006a4e,#f42a41,#facc15); transition:width 0.2s;"></div>
-        </div>
-      </div>
-    </div>
-    <style>
-      @keyframes broZoom { from { transform: scale(1); } to { transform: scale(1.08); } }
-    </style>
-  `;
-
-  // config.js-এ আগে থেকেই বড় ছবি থাকলে সেটিকে অগ্রাধিকার দেবে
-  if (window.BRO && window.BRO.CONFIG && !window.BRO.CONFIG.bigLoadingSlide) {
-    window.BRO.CONFIG.bigLoadingSlide = "assets/loading_cover.jpg";
-  }
-
-  let pct = 0;
-  const fill = document.getElementById("bro-load-fill");
-  const pctText = document.getElementById("bro-load-pct");
-  const hud = document.getElementById("hud");
-
-  const timer = setInterval(() => {
-    pct += 5;
-    if (fill) fill.style.width = pct + "%";
-    if (pctText) pctText.textContent = pct + "%";
-
-    if (pct >= 100) {
-      clearInterval(timer);
-      setTimeout(() => {
-        overlay.classList.add("swipe-down"); // GTA 6 স্টাইল ডাউন সুইপ
-        setTimeout(() => {
-          overlay.classList.add("hidden");
-          if (hud) hud.style.display = "block";
-        }, 850);
-      }, 400);
+    #intro-overlay {
+      position: fixed; inset: 0; z-index: 100; background: #000;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
     }
-  }, 120);
-})();
+    #intro-overlay.swipe-down { transform: translateY(100vh); }
+    #intro-overlay.hidden { display: none; }
+    #slide-image { max-width: 92%; max-height: 76vh; object-fit: cover; border-radius: 10px; display: none; }
+    #slide-placeholder {
+      padding: 28px 44px; border: 2px dashed #006a4e; border-radius: 12px; text-align: center;
+      background: rgba(0, 106, 78, 0.14);
+    }
+    #loading-bar-wrap { width: 320px; height: 8px; background: #1f2937; border-radius: 99px; margin-top: 22px; overflow: hidden; }
+    #loading-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #006a4e, #f42a41); transition: width 0.2s; }
+
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; display: none; }
+    #top-right-hud {
+      position: absolute; top: 16px; right: 20px; text-align: right;
+      background: rgba(10, 15, 28, 0.72); padding: 10px 16px; border-radius: 10px;
+      border-right: 4px solid #f42a41; backdrop-filter: blur(8px);
+    }
+    #money { font-size: 22px; font-weight: 700; color: #4ade80; }
+    #district-label { font-size: 13px; color: #cbd5e1; margin-top: 2px; }
+    #ammo-label { font-size: 12px; color: #fbbf24; margin-top: 3px; }
+
+    #crosshair {
+      position: absolute; top: 50%; left: 50%; width: 14px; height: 14px;
+      transform: translate(-50%, -50%); border: 2px solid rgba(255,255,255,0.8);
+      border-radius: 50%; display: none;
+    }
+
+    #toolbar {
+      position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 8px; background: rgba(15, 23, 42, 0.78);
+      padding: 8px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.16);
+      backdrop-filter: blur(8px);
+    }
+    .tool-slot { padding: 6px 12px; border-radius: 8px; font-size: 12px; background: rgba(255,255,255,0.08); }
+    .tool-slot.active { border: 1px solid #4ade80; background: rgba(74, 222, 128, 0.22); }
+
+    #controls-hint {
+      position: absolute; bottom: 18px; left: 18px; font-size: 12px; line-height: 1.55;
+      background: rgba(0,0,0,0.6); padding: 10px 14px; border-radius: 8px;
+    }
+
+    #cheat-panel {
+      position: fixed; right: 20px; bottom: 80px; width: 240px; z-index: 25;
+      background: #111827; border: 2px solid #374151; border-radius: 16px;
+      padding: 14px; display: none; box-shadow: 0 12px 35px rgba(0,0,0,0.8);
+    }
+    #cheat-input {
+      width: 100%; padding: 8px; font-size: 16px; text-align: center; letter-spacing: 3px;
+      background: #1f2937; color: #4ade80; border: 1px solid #4b5563; border-radius: 8px; margin-bottom: 8px;
+    }
+    #cheat-btn {
+      width: 100%; padding: 8px; background: #006a4e; color: #fff; border: none;
+      border-radius: 8px; cursor: pointer; font-weight: 600;
+    }
+    #cheat-info { font-size: 11px; color: #9ca3af; margin-top: 8px; line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <div id="intro-overlay">
+    <img id="slide-image" alt="Intro Slide" />
+    <div id="slide-placeholder">
+      <h2 style="color:#4ade80; margin-bottom:6px;">Bangladesh Rank One</h2>
+      <p id="slide-status" style="font-size:13px; color:#cbd5e1;">লোডিং হচ্ছে...</p>
+    </div>
+    <div id="loading-bar-wrap"><div id="loading-bar"></div></div>
+  </div>
+
+  <div id="hud">
+    <div id="top-right-hud">
+      <div id="money">৳ 50,000</div>
+      <div id="district-label">ঢাকা বিভাগ • পদ্মা হাইওয়ে</div>
+      <div id="ammo-label">অস্ত্র: খালি হাত</div>
+    </div>
+    <div id="crosshair"></div>
+    <div id="controls-hint">
+      <b>WASD</b>: হাঁটা / বাস | <b>Shift</b>: দৌড় | <b>Space</b>: লাফ<br />
+      <b>F</b>: বাসে ওঠা-নামা | <b>H</b>: হর্ন | <b>L</b>: হেডলাইট<br />
+      <b>O</b>: বাসের দরজা | <b>R</b>: বৃষ্টি | <b>1-2</b>: অস্ত্র | <b>E</b>: ফায়ার | <b>C</b>: চিট ফোন
+    </div>
+    <div id="toolbar">
+      <div class="tool-slot active" id="slot-1">1. ফিস্ট</div>
+      <div class="tool-slot" id="slot-2">2. পিস্তল</div>
+      <div class="tool-slot" id="slot-3">3. বাস কী</div>
+      <div class="tool-slot" id="slot-4">4. ফোন (C)</div>
+    </div>
+  </div>
+
+  <div id="cheat-panel">
+    <input id="cheat-input" type="text" placeholder="চিট কোড" maxlength="6" />
+    <button id="cheat-btn">ডায়াল করুন</button>
+    <div id="cheat-info">
+      <b>1111</b>: হানিফ বাস | <b>1122</b>: শ্যামলী ভলভো<br />
+      <b>6666</b>: হিনো AK8J | <b>7777</b>: মার্সিডিজ<br />
+      <b>2222</b>: সুপার স্পিড | <b>3333</b>: দিন/রাত<br />
+      <b>4444</b>: অ্যামো | <b>5555</b>: সুপার জাম্প<br />
+      <b>8888</b>: বৃষ্টি | <b>9999</b>: কক্সবাজার | <b>0000</b>: টাকা
+    </div>
+  </div>
+
+  <audio id="anthem-audio" loop></audio>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="config.js"></script>
+  <script src="loading1.js"></script>
+  <script src="texture.js"></script>
+  <script src="texture1.js"></script>
+  <script src="graphics.js"></script>
+  <script src="graphics1.js"></script>
+  <script src="character.js"></script>
+  <script src="character1.js"></script>
+  <script src="bus.js"></script>
+  <script src="bus1.js"></script>
+  <script src="bus2.js"></script>
+  <script src="map.js"></script>
+  <script src="map1.js"></script>
+  <script src="map2.js"></script>
+  <script src="map3.js"></script>
+  <script src="traffic1.js"></script>
+  <script src="cheats.js"></script>
+  <script src="cheats1.js"></script>
+  <script src="action2.js"></script>
+  <script src="main.js"></script>
+  <script src="main1.js"></script>
+  <script src="main2.js"></script>
+</body>
+</html>
