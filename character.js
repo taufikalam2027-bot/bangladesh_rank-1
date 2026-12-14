@@ -63,14 +63,6 @@ window.BRO.Character = {
     const leftArm = makeArm(-1);
     const rightArm = makeArm(1);
 
-    const gun = new THREE.Mesh(
-      new THREE.BoxGeometry(0.08, 0.16, 0.36),
-      new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.7 })
-    );
-    gun.position.set(0, -0.85, -0.2);
-    gun.visible = false;
-    rightArm.add(gun);
-
     function makeLeg(side) {
       const legPivot = new THREE.Group();
       legPivot.position.set(side * 0.22, 0.92, 0);
@@ -98,9 +90,7 @@ window.BRO.Character = {
     let walkTime = 0;
     return {
       mesh: root,
-      gun,
-      update(dt, moving, hasGun) {
-        gun.visible = hasGun;
+      update(dt, moving) {
         const sweep = Math.sin(performance.now() * 0.002) * 0.02;
         pupilL.position.x = -0.11 + sweep;
         pupilR.position.x = 0.11 + sweep;
@@ -110,12 +100,12 @@ window.BRO.Character = {
           leftLeg.rotation.x = Math.sin(walkTime) * 0.6;
           rightLeg.rotation.x = -Math.sin(walkTime) * 0.6;
           leftArm.rotation.x = -Math.sin(walkTime) * 0.5;
-          rightArm.rotation.x = hasGun ? Math.PI / 2.2 : Math.sin(walkTime) * 0.5;
+          rightArm.rotation.x = Math.sin(walkTime) * 0.5;
         } else {
           leftLeg.rotation.x *= 0.85;
           rightLeg.rotation.x *= 0.85;
           leftArm.rotation.x *= 0.85;
-          rightArm.rotation.x = hasGun ? Math.PI / 2.2 : rightArm.rotation.x * 0.85;
+          rightArm.rotation.x *= 0.85;
         }
       }
     };
