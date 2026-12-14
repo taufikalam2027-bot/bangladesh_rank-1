@@ -1,14 +1,14 @@
 window.BRO = window.BRO || {};
 
 window.BRO.CONFIG = {
-  // শুরুর GTA-স্টাইল ডাউন সুইপ স্লাইড (পরে ছবি দিলে এখানে URL বসাবে)
+  // Intro image slots: add the first slide image URL here later.
   firstSlide: "",
-  // ডাউন সুইপের পর ৩টি স্লাইড
-  threeSlides: [],
-  // সবশেষে বড় স্লাইড ও লোডিং পিকচার
-  bigLoadingSlide: "assets/loading_cover.jpeg",
-  // লোডিংয়ের সময় জাতীয় সংগীতের অডিও লিংক
+  // Exactly three slides after the first down-swipe.
+  threeSlides: ["", "", ""],
+  // Large slide shown immediately before loading; intentionally empty for now.
+  bigLoadingSlide: "",
+  // Add an approved/owned national-anthem audio URL later.
   nationalAnthemUrl: "",
-  // রিয়েল বাস হর্ন অডিও (খালি থাকলে সিন্থেটিক হর্ন বাজবে)
+  // Add a properly licensed bus horn recording later.
   busHornUrl: ""
 };
