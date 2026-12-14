@@ -13,7 +13,7 @@
   const state = {
     scene, player, activeBus: firstBus, inBus: false,
     superSpeed: false, superJump: false, isNight: false,
-    hasGun: false, ammo: 30, bullets: []
+    hasGun: false
   };
   window.BRO.state = state;
   window.BRO.Cheats.init(state);
@@ -21,20 +21,6 @@
   const keys = {};
   let velY = 0;
   let onGround = true;
-
-  function shoot() {
-    if (!state.hasGun || state.inBus || state.ammo <= 0) return;
-    state.ammo--;
-    document.getElementById("ammo-label").textContent = `অস্ত্র: পিস্তল (${state.ammo})`;
-    const b = new THREE.Mesh(
-      new THREE.SphereGeometry(0.12),
-      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
-    );
-    b.position.copy(player.mesh.position).add(new THREE.Vector3(0, 1.5, 0));
-    const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(player.mesh.quaternion);
-    scene.add(b);
-    state.bullets.push({ mesh: b, dir, life: 60 });
-  }
 
   window.addEventListener("keydown", (e) => {
     const k = e.key.toLowerCase();
@@ -56,17 +42,8 @@
       velY = state.superJump ? 0.35 : 0.18;
       onGround = false;
     }
-    if (k === "1" || k === "2") {
-      state.hasGun = k === "2";
-      document.getElementById("slot-1").classList.toggle("active", !state.hasGun);
-      document.getElementById("slot-2").classList.toggle("active", state.hasGun);
-      document.getElementById("crosshair").style.display = state.hasGun ? "block" : "none";
-      document.getElementById("ammo-label").textContent = state.hasGun ? `অস্ত্র: পিস্তল (${state.ammo})` : "অস্ত্র: খালি হাত";
-    }
-    if (k === "e") shoot();
   });
   window.addEventListener("keyup", (e) => (keys[e.key.toLowerCase()] = false));
-  window.addEventListener("mousedown", () => shoot());
 
   const clock = new THREE.Clock();
   function animate() {
@@ -103,17 +80,7 @@
       }
     }
 
-    for (let i = state.bullets.length - 1; i >= 0; i--) {
-      const b = state.bullets[i];
-      b.mesh.position.addScaledVector(b.dir, 1.4);
-      b.life--;
-      if (b.life <= 0) {
-        scene.remove(b.mesh);
-        state.bullets.splice(i, 1);
-      }
-    }
-
-    player.update(dt, moving && !state.inBus, state.hasGun);
+    player.update(dt, moving && !state.inBus, false);
 
     const camOffset = new THREE.Vector3(0, state.inBus ? 6.5 : 3.2, state.inBus ? 15 : 6.8);
     camOffset.applyQuaternion(target.quaternion);
