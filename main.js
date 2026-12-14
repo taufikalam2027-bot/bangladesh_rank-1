@@ -13,7 +13,6 @@
   const state = {
     scene, player, activeBus: firstBus, inBus: false,
     superSpeed: false, superJump: false, isNight: false,
-    hasGun: false
   };
   window.BRO.state = state;
   window.BRO.Cheats.init(state);
