@@ -2,98 +2,166 @@ window.BRO = window.BRO || {};
 
 window.BRO.Map = {
   buildCore(scene) {
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(800, 800),
-      new THREE.MeshStandardMaterial({ color: 0x2f6e3d, roughness: 0.95 })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    scene.add(ground);
+    const mat = (color, roughness = 0.9, extra = {}) =>
+      new THREE.MeshStandardMaterial({ color, roughness, ...extra });
+    const add = (geometry, material, x, y, z, parent = scene) => {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    };
 
-    const road = new THREE.Mesh(
-      new THREE.PlaneGeometry(16, 700),
-      new THREE.MeshStandardMaterial({ map: window.BRO.Textures.roadTexture() })
-    );
-    road.rotation.x = -Math.PI / 2;
-    road.position.y = 0.03;
-    road.receiveShadow = true;
-    scene.add(road);
+    // Bangladesh roadside landscape: layered soil, crop fields and wetland edges.
+    add(new THREE.PlaneGeometry(1400, 1400), mat(0x526b3b), 0, -0.12, 0).rotation.x = -Math.PI / 2;
+    const fieldMat = [mat(0x557b3c), mat(0x66884a), mat(0x7b8c45), mat(0x496b36)];
+    for (let i = 0; i < 28; i++) {
+      const x = (i % 7 - 3) * 42 + (i % 2) * 7;
+      const z = (Math.floor(i / 7) - 1.5) * 150 - 20;
+      const field = add(new THREE.PlaneGeometry(34, 125), fieldMat[i % fieldMat.length], x, -0.045, z);
+      field.rotation.x = -Math.PI / 2;
+    }
 
-    const river = new THREE.Mesh(
-      new THREE.PlaneGeometry(800, 52),
-      new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.15 })
-    );
-    river.rotation.x = -Math.PI / 2;
-    river.position.set(0, 0.02, -90);
-    scene.add(river);
-
-    const bridgeDeck = new THREE.Mesh(
-      new THREE.BoxGeometry(18, 1.5, 56),
-      new THREE.MeshStandardMaterial({ color: 0x475569 })
-    );
-    bridgeDeck.position.set(0, 0.9, -90);
-    scene.add(bridgeDeck);
-
-    const pond = new THREE.Mesh(
-      new THREE.CircleGeometry(15, 32),
-      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.1 })
-    );
-    pond.rotation.x = -Math.PI / 2;
-    pond.position.set(-32, 0.04, -20);
-    scene.add(pond);
-
-    const minarBase = new THREE.Mesh(
-      new THREE.BoxGeometry(10, 0.8, 6),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })
-    );
-    minarBase.position.set(-22, 0.4, 22);
-    scene.add(minarBase);
-
-    [-2.5, 0, 2.5].forEach((px, idx) => {
-      const pillar = new THREE.Mesh(
-        new THREE.BoxGeometry(0.8, idx === 1 ? 7 : 5, 0.4),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc })
-      );
-      pillar.position.set(-22 + px, idx === 1 ? 4 : 3, 22);
-      scene.add(pillar);
+    // Main two-way highway, shoulders, edge lines and broken centre markings.
+    add(new THREE.PlaneGeometry(22, 1200), mat(0x777875, 0.96), 0, 0.005, 0).rotation.x = -Math.PI / 2;
+    add(new THREE.PlaneGeometry(18, 1200), mat(0x292d2e, 0.88), 0, 0.018, 0).rotation.x = -Math.PI / 2;
+    const lineMat = mat(0xe8e5d8, 0.7, { emissive: 0x151515 });
+    const yellowMat = mat(0xe5b83d, 0.7);
+    [-8.35, 8.35].forEach(x => add(new THREE.PlaneGeometry(0.18, 1200), lineMat, x, 0.032, 0).rotation.x = -Math.PI / 2);
+    for (let z = -590; z <= 590; z += 18) {
+      add(new THREE.PlaneGeometry(0.22, 8), yellowMat, 0, 0.035, z).rotation.x = -Math.PI / 2;
+    }
+    // Roadside drainage and compacted-earth shoulders.
+    [-12.4, 12.4].forEach(x => {
+      const drain = add(new THREE.BoxGeometry(1.1, 0.18, 1200), mat(0x454c42), x, -0.015, 0);
+      drain.receiveShadow = true;
+      add(new THREE.BoxGeometry(3.2, 0.12, 1200), mat(0x8b8065), x + (x < 0 ? -1.9 : 1.9), -0.01, 0);
     });
 
-    const shops = [
-      { x: 16, z: -12, name: "মায়ের দোয়া চা-দোকান", col: "#b45309" },
-      { x: 16, z: -38, name: "নিউ বাংলা ফার্মেসি", col: "#0f766e" },
-      { x: -16, z: 4, name: "হাইওয়ে হোটেল এন্ড রেস্টুরেন্ট", col: "#991b1b" }
+    // River crossing and bridge on the highway.
+    const water = add(new THREE.PlaneGeometry(1400, 58), mat(0x397f91, 0.2, { metalness: 0.05 }), 0, 0.015, -185);
+    water.rotation.x = -Math.PI / 2;
+    const bridge = add(new THREE.BoxGeometry(19.5, 1.15, 64), mat(0x777d80, 0.75), 0, 0.78, -185);
+    [-9.3, 9.3].forEach(x => {
+      add(new THREE.BoxGeometry(0.35, 1.05, 64), mat(0xb7b9b4), x, 1.65, -185);
+      for (let z = -213; z <= -157; z += 7) add(new THREE.BoxGeometry(0.22, 0.55, 0.22), mat(0x929996), x, 1.95, z);
+    });
+
+    // Ponds away from the carriageway, with natural banks.
+    const pondMat = mat(0x347d8c, 0.18, { metalness: 0.08 });
+    [[-56, -42, 19, 13], [62, 88, 25, 17], [-78, 220, 18, 12], [88, -330, 22, 15]].forEach(([x,z,rx,rz]) => {
+      const bank = add(new THREE.CircleGeometry(1, 40), mat(0x8b8459), x, 0.005, z);
+      bank.rotation.x = -Math.PI / 2; bank.scale.set(rx + 3, rz + 3, 1);
+      const pond = add(new THREE.CircleGeometry(1, 48), pondMat, x, 0.018, z);
+      pond.rotation.x = -Math.PI / 2; pond.scale.set(rx, rz, 1);
+    });
+
+    // Procedural palms and broadleaf trees, placed in roadside clusters.
+    const trunkMat = mat(0x66503a);
+    const leafMats = [mat(0x315d35), mat(0x3e713b), mat(0x557c3e)];
+    function palm(x, z, scale = 1) {
+      const trunk = add(new THREE.CylinderGeometry(0.18*scale, 0.32*scale, 5.2*scale, 9), trunkMat, x, 2.6*scale, z);
+      trunk.rotation.z = (x % 2 ? 0.07 : -0.06);
+      for (let a = 0; a < 7; a++) {
+        const leaf = add(new THREE.ConeGeometry(0.38*scale, 4.3*scale, 5), leafMats[a%3], x, 5.1*scale, z);
+        leaf.rotation.z = Math.PI / 2 + a * Math.PI / 3.5;
+        leaf.rotation.x = 0.35 + a * 0.08;
+      }
+    }
+    function tree(x, z, scale = 1) {
+      add(new THREE.CylinderGeometry(0.22*scale, 0.38*scale, 3.2*scale, 8), trunkMat, x, 1.6*scale, z);
+      const crown = add(new THREE.IcosahedronGeometry(2.2*scale, 1), leafMats[Math.abs(Math.floor(x+z))%3], x, 4.0*scale, z);
+      crown.scale.y = 0.9;
+    }
+    for (let z=-560; z<=560; z+=34) {
+      palm(-18-(z%3), z, 0.8 + (Math.abs(z)%4)*0.08);
+      tree(19+(z%4), z+13, 0.8 + (Math.abs(z)%3)*0.1);
+      if (z%68===0) tree(-31, z+8, 1.1);
+    }
+
+    // Rural Bangladesh homesteads: varied tin roofs, plaster walls and verandas.
+    const wallMats = [mat(0xc8b99a), mat(0xb7b4a4), mat(0xd2c7ad), mat(0x9fae9a)];
+    const roofMats = [mat(0x65747b,0.65), mat(0x8b5140,0.75), mat(0x59666a,0.65)];
+    function house(x,z,seed) {
+      const g = new THREE.Group(); scene.add(g);
+      const w = 5.5 + (seed%3)*1.2, h = 3.1 + (seed%2)*0.4, d = 5.2 + (seed%4)*0.5;
+      add(new THREE.BoxGeometry(w,h,d), wallMats[seed%wallMats.length], x,h/2,z,g);
+      const roof = add(new THREE.ConeGeometry(w*0.78,1.8,4), roofMats[seed%roofMats.length], x,h+0.75,z,g);
+      roof.rotation.y = Math.PI/4;
+      add(new THREE.BoxGeometry(1.1,2.1,0.12), mat(0x574537), x,h/2-0.5,z-d/2-0.07,g);
+      add(new THREE.BoxGeometry(1.15,0.95,0.14), mat(0x577b83,0.35), x-w*0.27,h*0.67,z-d/2-0.09,g);
+      add(new THREE.BoxGeometry(w+1.2,0.18,d+1.1), mat(0x796e5b), x,0.1,z,g);
+      // Small veranda posts.
+      [-w*0.32,w*0.32].forEach(dx=>add(new THREE.CylinderGeometry(0.07,0.07,2.3,7),mat(0xe0d5bd),x+dx,1.25,z-d/2-0.65,g));
+    }
+    for (let i=0;i<22;i++) {
+      const side=i%2===0?-1:1, z=-500+Math.floor(i/2)*88+(i%3)*13;
+      house(side*(30+(i%4)*7),z,i+1);
+      if(i%3===0) palm(side*43,z+12,0.75);
+    }
+
+    // Roadside market: small shops with signboards, awnings and varied facades.
+    function shop(x,z,name,color,seed) {
+      const g = new THREE.Group(); scene.add(g);
+      add(new THREE.BoxGeometry(7.5,3.7,6), mat(0xb9b2a1), x,1.95,z,g);
+      add(new THREE.BoxGeometry(8.2,0.22,6.8), roofMats[seed%roofMats.length], x,3.95,z,g);
+      add(new THREE.BoxGeometry(2.1,1.9,0.16), mat(0x3d3025), x,1.45,z-3.08,g);
+      add(new THREE.BoxGeometry(7.8,0.8,0.22), mat(color,0.7), x,3.25,z-3.12,g);
+      const signTex = window.BRO.Textures.shopSign(name,color);
+      const sign = add(new THREE.PlaneGeometry(7.2,0.68), new THREE.MeshStandardMaterial({map:signTex,roughness:0.75}), x,3.25,z-3.25,g);
+      return g;
+    }
+    const market = [
+      [-22,-24,"মায়ের দোয়া চা-স্টল","#8b4b25"],[23,-54,"নিউ বাংলা ফার্মেসি","#176b62"],
+      [-25,40,"হাইওয়ে হোটেল","#9b3f32"],[25,118,"মুদি ও জেনারেল স্টোর","#315c48"],
+      [-24,278,"রহমান মোটরস ওয়ার্কশপ","#475569"],[25,370,"বাংলাদেশ ফুড কর্নার","#8b5b28"]
     ];
+    market.forEach((s,i)=>shop(s[0],s[1],s[2],s[3],i));
 
-    shops.forEach((s) => {
-      const box = new THREE.Mesh(
-        new THREE.BoxGeometry(9, 5.5, 8),
-        new THREE.MeshStandardMaterial({ color: 0xd6d3d1 })
-      );
-      box.position.set(s.x, 2.75, s.z);
-      box.castShadow = true;
-      const sign = new THREE.Mesh(
-        new THREE.PlaneGeometry(7.5, 2),
-        new THREE.MeshBasicMaterial({ map: window.BRO.Textures.shopSign(s.name, s.col) })
-      );
-      sign.position.set(s.x > 0 ? s.x - 4.55 : s.x + 4.55, 4.2, s.z);
-      sign.rotation.y = s.x > 0 ? -Math.PI / 2 : Math.PI / 2;
-      scene.add(box, sign);
-    });
+    // Highway destination signs mounted on roadside posts, never embedded in the ground.
+    function roadSign(x,z,top,bottom) {
+      const g=new THREE.Group(); scene.add(g);
+      add(new THREE.CylinderGeometry(0.09,0.12,4.2,8),mat(0x777d7b),x,2.1,z,g);
+      add(new THREE.BoxGeometry(6.8,1.65,0.16),mat(0x075b42,0.6),x,4.05,z,g);
+      const tex=document.createElement("canvas"); tex.width=1024; tex.height=256;
+      const c=tex.getContext("2d"); c.fillStyle="#075b42";c.fillRect(0,0,1024,256);
+      c.strokeStyle="#f5f4e9";c.lineWidth=10;c.strokeRect(12,12,1000,232);
+      c.fillStyle="#fff";c.textAlign="center";c.font="bold 76px Arial";
+      c.fillText(top,512,108);c.font="bold 54px Arial";c.fillText(bottom,512,190);
+      const map=new THREE.CanvasTexture(tex);
+      const face=add(new THREE.PlaneGeometry(6.65,1.5),new THREE.MeshBasicMaterial({map}),x,4.05,z-0.095,g);
+      return g;
+    }
+    roadSign(-14,-12,"MEHERPUR 35 KM","MUJIBNAGAR 45 KM");
+    roadSign(14,315,"DHAKA 120 KM","KUSHTIA 62 KM");
 
-    for (let z = -200; z <= 200; z += 24) {
-      if (Math.abs(z + 90) < 32) continue;
-      [-13, 13].forEach((tx) => {
-        const trunk = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.35, 0.5, 3.2),
-          new THREE.MeshStandardMaterial({ color: 0x5c4033 })
-        );
-        trunk.position.set(tx, 1.6, z);
-        const top = new THREE.Mesh(
-          new THREE.ConeGeometry(2.6, 5.2, 8),
-          new THREE.MeshStandardMaterial({ color: 0x15803d })
-        );
-        top.position.set(tx, 5.2, z);
-        scene.add(trunk, top);
+    // Large roadside commercial billboards. Artwork is original placeholder artwork;
+    // official brand photography/logos can be swapped for licensed assets later.
+    function billboard(x,z,brand,headline,base,accent,kind) {
+      const g=new THREE.Group();scene.add(g);
+      add(new THREE.CylinderGeometry(0.18,0.22,7.2,10),mat(0x777777),x,3.6,z,g);
+      add(new THREE.BoxGeometry(10.5,5.2,0.28),mat(0xf4f0e8),x,8.1,z,g);
+      const c=document.createElement("canvas");c.width=1200;c.height=600;
+      const ctx=c.getContext("2d");
+      const grad=ctx.createLinearGradient(0,0,1200,600);grad.addColorStop(0,base);grad.addColorStop(1,accent);
+      ctx.fillStyle=grad;ctx.fillRect(0,0,1200,600);
+      ctx.fillStyle="rgba(255,255,255,.14)";ctx.beginPath();ctx.arc(950,280,210,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#fff";ctx.font="bold 76px Arial";ctx.fillText(brand,65,145);
+      ctx.font="bold 58px Arial";ctx.fillText(headline,65,245);
+      ctx.font="30px Arial";ctx.fillText(kind,65,315);
+      ctx.fillStyle="#fff";ctx.fillRect(65,390,400,8);
+      const texture=new THREE.CanvasTexture(c);
+      add(new THREE.PlaneGeometry(10.25,4.95),new THREE.MeshBasicMaterial({map:texture}),x,8.1,z-0.16,g);
+    }
+    billboard(-25,72,"Sunsilk Black Shine","SHINE THAT STANDS OUT","#151b2b","#5b245f","Original in-game billboard artwork");
+    billboard(26,230,"Mr. Noodles","TASTE THE FUN","#d51d2b","#f3a51b","Original in-game billboard artwork");
+
+    // Ambient village details: fences, utility poles and overhead wires.
+    for(let z=-480;z<=480;z+=48){
+      [-34,34].forEach(x=>{
+        add(new THREE.CylinderGeometry(0.1,0.13,7,7),mat(0x6e6759),x,3.5,z);
+        add(new THREE.BoxGeometry(3.6,0.12,0.12),mat(0x55534d),x,6.35,z);
       });
     }
   }
