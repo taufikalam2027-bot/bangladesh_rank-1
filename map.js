@@ -14,7 +14,7 @@ window.BRO.Map = {
     };
 
     // Bangladesh roadside landscape: layered soil, crop fields and wetland edges.
-    add(new THREE.PlaneGeometry(1400, 1400), mat(0x526b3b), 0, -0.12, 0).rotation.x = -Math.PI / 2;
+    add(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ map: window.BRO.Textures.soilTexture(), roughness: 1 }), 0, -0.12, 0).rotation.x = -Math.PI / 2;
     const fieldMat = [mat(0x557b3c), mat(0x66884a), mat(0x7b8c45), mat(0x496b36)];
     for (let i = 0; i < 28; i++) {
       const x = (i % 7 - 3) * 42 + (i % 2) * 7;
@@ -25,7 +25,7 @@ window.BRO.Map = {
 
     // Main two-way highway, shoulders, edge lines and broken centre markings.
     add(new THREE.PlaneGeometry(22, 1200), mat(0x777875, 0.96), 0, 0.005, 0).rotation.x = -Math.PI / 2;
-    add(new THREE.PlaneGeometry(18, 1200), mat(0x292d2e, 0.88), 0, 0.018, 0).rotation.x = -Math.PI / 2;
+    add(new THREE.PlaneGeometry(18, 1200), new THREE.MeshStandardMaterial({ map: window.BRO.Textures.asphaltTexture(), roughness: 0.94, bumpMap: window.BRO.Textures.asphaltTexture(), bumpScale: 0.035 }), 0, 0.018, 0).rotation.x = -Math.PI / 2;
     const lineMat = mat(0xe8e5d8, 0.7, { emissive: 0x151515 });
     const yellowMat = mat(0xe5b83d, 0.7);
     [-8.35, 8.35].forEach(x => add(new THREE.PlaneGeometry(0.18, 1200), lineMat, x, 0.032, 0).rotation.x = -Math.PI / 2);
@@ -87,8 +87,9 @@ window.BRO.Map = {
       const g = new THREE.Group(); scene.add(g);
       const w = 5.5 + (seed%3)*1.2, h = 3.1 + (seed%2)*0.4, d = 5.2 + (seed%4)*0.5;
       add(new THREE.BoxGeometry(w,h,d), wallMats[seed%wallMats.length], x,h/2,z,g);
-      const roof = add(new THREE.ConeGeometry(w*0.78,1.8,4), roofMats[seed%roofMats.length], x,h+0.75,z,g);
-      roof.rotation.y = Math.PI/4;
+      const roofL = add(new THREE.BoxGeometry(w*0.59,0.14,d+0.7), roofMats[seed%roofMats.length], x-w*0.245,h+0.52,z,g);
+      const roofR = add(new THREE.BoxGeometry(w*0.59,0.14,d+0.7), roofMats[seed%roofMats.length], x+w*0.245,h+0.52,z,g);
+      roofL.rotation.z = -0.34; roofR.rotation.z = 0.34;
       add(new THREE.BoxGeometry(1.1,2.1,0.12), mat(0x574537), x,h/2-0.5,z-d/2-0.07,g);
       add(new THREE.BoxGeometry(1.15,0.95,0.14), mat(0x577b83,0.35), x-w*0.27,h*0.67,z-d/2-0.09,g);
       add(new THREE.BoxGeometry(w+1.2,0.18,d+1.1), mat(0x796e5b), x,0.1,z,g);
