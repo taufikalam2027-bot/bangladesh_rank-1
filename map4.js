@@ -84,28 +84,8 @@ window.BRO.Map4 = {
   ],
 
   init(state) {
-    // ১. ৬৪ জেলার জন্য বিশাল গ্রাউন্ড ও প্রতিটি জেলার সাইনবোর্ড/স্থাপনা
-    const bigGround = new THREE.Mesh(
-      new THREE.PlaneGeometry(2000, 2000),
-      new THREE.MeshStandardMaterial({ color: 0x2f6e3d, roughness: 0.95 })
-    );
-    bigGround.rotation.x = -Math.PI / 2;
-    bigGround.position.y = -0.02;
-    state.scene.add(bigGround);
-
-    this.all64.forEach((item) => {
-      const sign = new THREE.Mesh(
-        new THREE.BoxGeometry(4.5, 2.5, 0.3),
-        new THREE.MeshBasicMaterial({ map: window.BRO.Textures1.milestoneSign(item.d) })
-      );
-      sign.position.set(item.x + 8, 2.2, item.z - 6);
-      const bldg = new THREE.Mesh(
-        new THREE.BoxGeometry(10, 7, 10),
-        new THREE.MeshStandardMaterial({ color: 0x94a3b8 })
-      );
-      bldg.position.set(item.x - 14, 3.5, item.z - 12);
-      state.scene.add(sign, bldg);
-    });
+    // Districts are destinations in the fast-travel menu only. Do not create
+    // one fake building per district or plant district labels in the ground.
 
     // ২. ৬৪ জেলার ইন্টার‍্যাক্টিভ ম্যাপ মেনু (M চাপলে খুলবে)
     const modal = document.createElement("div");
