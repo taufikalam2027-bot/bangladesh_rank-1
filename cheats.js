@@ -25,8 +25,7 @@ window.BRO.Cheats = {
         state.isNight = !state.isNight;
         window.BRO.Graphics.setNight(state.scene, state.isNight);
       } else if (code === "4444") {
-        state.ammo = 999;
-        document.getElementById("ammo-label").textContent = "অস্ত্র: পিস্তল (999)";
+        if (state.inBus) state.activeBus.toggleLights();
       } else if (code === "5555") {
         state.superJump = !state.superJump;
       }
