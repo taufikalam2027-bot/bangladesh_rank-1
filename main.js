@@ -13,6 +13,7 @@
   const state = {
     scene, player, activeBus: firstBus, inBus: false,
     superSpeed: false, superJump: false, isNight: false,
+    busSpeed: 0, steeringInput: 0,
   };
   window.BRO.state = state;
   window.BRO.Cheats.init(state);
@@ -52,21 +53,37 @@
     const target = state.inBus ? state.activeBus.mesh : player.mesh;
 
     let moving = false;
-    const moveSpd = (state.inBus ? 0.52 : keys["shift"] ? 0.25 : 0.14) * mult;
-    if (keys["w"] || keys["arrowup"]) { target.translateZ(-moveSpd); moving = true; }
-    if (keys["s"] || keys["arrowdown"]) { target.translateZ(moveSpd * 0.6); moving = true; }
-    if (keys["a"] || keys["arrowleft"]) {
-      target.rotation.y += 0.04;
-      if (state.inBus) state.activeBus.steering.rotation.z = 0.5;
-    } else if (keys["d"] || keys["arrowright"]) {
-      target.rotation.y -= 0.04;
-      if (state.inBus) state.activeBus.steering.rotation.z = -0.5;
-    } else if (state.inBus) {
-      state.activeBus.steering.rotation.z *= 0.85;
-    }
-
-    if (state.inBus && moving) {
-      state.activeBus.wheels.forEach((w) => (w.rotation.x -= 0.18));
+    if (state.inBus) {
+      // Speed builds gradually; releasing the accelerator lets the heavy bus coast.
+      const forward = keys["w"] || keys["arrowup"];
+      const reverse = keys["s"] || keys["arrowdown"];
+      const braking = keys[" "] || keys["b"];
+      const maxForward = (state.superSpeed ? 27 : 18);
+      if (braking) {
+        state.busSpeed *= Math.max(0, 1 - 5.5 * dt);
+      } else if (forward) {
+        state.busSpeed = Math.min(maxForward, state.busSpeed + 5.2 * dt);
+      } else if (reverse) {
+        state.busSpeed = Math.max(-6, state.busSpeed - 3.2 * dt);
+      } else {
+        state.busSpeed *= Math.max(0, 1 - 0.72 * dt);
+        if (Math.abs(state.busSpeed) < 0.04) state.busSpeed = 0;
+      }
+      const left = keys["a"] || keys["arrowleft"];
+      const right = keys["d"] || keys["arrowright"];
+      state.steeringInput = left ? 1 : right ? -1 : state.steeringInput * Math.max(0, 1 - 5 * dt);
+      const speedFactor = 0.35 + Math.min(Math.abs(state.busSpeed) / maxForward, 1) * 0.65;
+      target.rotation.y += state.steeringInput * 0.92 * speedFactor * dt * (state.busSpeed < -0.2 ? -1 : 1);
+      state.activeBus.steering.rotation.z = state.steeringInput * 0.48;
+      target.translateZ(-state.busSpeed * dt);
+      moving = Math.abs(state.busSpeed) > 0.15;
+      state.activeBus.wheels.forEach((w) => (w.rotation.x -= state.busSpeed * dt / 0.55));
+    } else {
+      const walkSpeed = (keys["shift"] ? 8.0 : 4.5) * mult;
+      if (keys["w"] || keys["arrowup"]) { target.translateZ(-walkSpeed * dt); moving = true; }
+      if (keys["s"] || keys["arrowdown"]) { target.translateZ(walkSpeed * 0.65 * dt); moving = true; }
+      if (keys["a"] || keys["arrowleft"]) target.rotation.y += 1.8 * dt;
+      if (keys["d"] || keys["arrowright"]) target.rotation.y -= 1.8 * dt;
     }
 
     if (!state.inBus && !onGround) {
@@ -85,6 +102,19 @@
     camOffset.applyQuaternion(target.quaternion);
     camera.position.lerp(target.position.clone().add(camOffset), 0.12);
     camera.lookAt(target.position.clone().add(new THREE.Vector3(0, 1.8, 0)));
+    if (state.inBus) {
+      let speedReadout = document.getElementById("bro-speed-readout");
+      if (!speedReadout) {
+        speedReadout = document.createElement("div");
+        speedReadout.id = "bro-speed-readout";
+        speedReadout.style.cssText = "position:fixed;left:20px;top:18px;z-index:12;padding:10px 14px;border-radius:9px;background:rgba(8,14,20,.72);border-left:3px solid #e6e1c5;color:#fff;font:600 14px Segoe UI,sans-serif;letter-spacing:.4px;pointer-events:none";
+        document.body.appendChild(speedReadout);
+      }
+      speedReadout.textContent = Math.round(Math.abs(state.busSpeed) * 3.6) + " km/h";
+    } else {
+      const speedReadout = document.getElementById("bro-speed-readout");
+      if (speedReadout) speedReadout.remove();
+    }
 
     renderer.render(scene, camera);
   }
