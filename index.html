@@ -26,13 +26,23 @@
 
     #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; display: none; }
     #top-right-hud {
-      position: absolute; top: 16px; right: 20px; text-align: right;
-      background: rgba(10, 15, 28, 0.72); padding: 10px 16px; border-radius: 10px;
-      border-right: 4px solid #f42a41; backdrop-filter: blur(8px);
+      position:absolute;top:18px;right:20px;min-width:210px;text-align:right;
+      padding:14px 18px;background:linear-gradient(135deg,rgba(9,22,27,.88),rgba(12,35,35,.72));
+      border:1px solid rgba(207,226,214,.22);border-right:3px solid #d6b65d;border-radius:13px;
+      box-shadow:0 12px 34px rgba(0,0,0,.25);backdrop-filter:blur(14px);
     }
-    #money { font-size: 22px; font-weight: 700; color: #4ade80; }
-    #district-label { font-size: 13px; color: #cbd5e1; margin-top: 2px; }
-    #ammo-label { font-size: 12px; color: #fbbf24; margin-top: 3px; }
+    #money {font-size:23px;font-weight:750;letter-spacing:.3px;color:#e5d08c;text-shadow:0 1px 12px rgba(229,208,140,.18);}
+    #district-label {font-size:12px;color:#d7e1dc;margin-top:5px;letter-spacing:.25px;}
+    #ammo-label {font-size:11px;color:#a8c9b7;margin-top:5px;}
+    #toolbar {
+      bottom:22px;gap:7px;padding:9px;background:rgba(8,19,22,.82);
+      border:1px solid rgba(223,232,224,.2);border-radius:15px;
+      box-shadow:0 10px 30px rgba(0,0,0,.28);backdrop-filter:blur(14px);
+    }
+    .tool-slot {padding:9px 14px;border:1px solid rgba(255,255,255,.08);border-radius:10px;font-size:12px;color:#dce6df;transition:all .18s ease;}
+    .tool-slot.active {border-color:#c7ad64;background:linear-gradient(135deg,rgba(199,173,100,.28),rgba(66,120,93,.18));color:#fff;}
+    #controls-hint {background:rgba(7,17,19,.72);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(12px);border-radius:12px;color:#e5eee8;}
+    #cheat-panel {background:linear-gradient(145deg,#102326,#172b2a);border:1px solid rgba(211,190,128,.5);box-shadow:0 18px 45px rgba(0,0,0,.42);}
 
     #crosshair {
       position: absolute; top: 50%; left: 50%; width: 14px; height: 14px;
@@ -84,7 +94,7 @@
     <div id="top-right-hud">
       <div id="money">৳ 50,000</div>
       <div id="district-label">ঢাকা বিভাগ • পদ্মা হাইওয়ে</div>
-      <div id="ammo-label">যানবাহন: হানিফ বাস</div>
+      <div id="ammo-label">BANGLADESH • OPEN WORLD</div>
     </div>
     <div id="crosshair"></div>
     <div id="controls-hint">
