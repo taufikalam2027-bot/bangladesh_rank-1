@@ -80,6 +80,67 @@ window.BRO.Map = {
       if (z%68===0) tree(-31, z+8, 1.1);
     }
 
+    // Rice paddies: low bunds, narrow irrigation channels and repeated crop rows.
+    const cropMats=[mat(0x5f8738),mat(0x769846),mat(0x8b9d4e)];
+    const dummy=new THREE.Object3D();
+    for(let patch=0;patch<14;patch++){
+      const side=patch%2===0?-1:1, px=side*(62+(patch%4)*18), pz=-470+Math.floor(patch/2)*145;
+      const width=24+(patch%3)*7, depth=54+(patch%2)*18;
+      const paddy=add(new THREE.PlaneGeometry(width,depth),mat(0x6d8752),px,-0.035,pz);
+      paddy.rotation.x=-Math.PI/2;
+      // Raised earthen paddy bunds.
+      for(let edge=-1;edge<=1;edge+=2){
+        add(new THREE.BoxGeometry(0.65,0.24,depth+1.5),mat(0x8b805c),px+edge*(width/2),0.06,pz);
+      }
+      const bladeGeo=new THREE.ConeGeometry(0.075,0.72,4);
+      const bladeMat=cropMats[patch%cropMats.length];
+      const count=190, crops=new THREE.InstancedMesh(bladeGeo,bladeMat,count);
+      let n=0;
+      for(let row=0;row<10;row++) for(let col=0;col<19;col++){
+        const rx=px-width/2+1.2+col*(width-2.4)/18+(row%2)*0.22;
+        const rz=pz-depth/2+2+row*(depth-4)/9;
+        dummy.position.set(rx,0.28+(col%3)*0.025,rz);
+        dummy.rotation.set(0,(row*col%7)*0.16,(col%2?0.08:-0.08));
+        const scale=0.72+(col%4)*0.08;dummy.scale.set(scale,scale,scale);
+        dummy.updateMatrix();crops.setMatrixAt(n++,dummy.matrix);
+      }
+      crops.instanceMatrix.needsUpdate=true;crops.castShadow=false;crops.receiveShadow=true;scene.add(crops);
+    }
+
+    // Banana groves and dense low shrubs around homesteads.
+    function bananaPlant(x,z,scale=1){
+      add(new THREE.CylinderGeometry(0.12*scale,0.2*scale,2.2*scale,8),mat(0x66834a),x,1.1*scale,z);
+      for(let a=0;a<6;a++){
+        const leaf=add(new THREE.ConeGeometry(0.24*scale,2.8*scale,5),leafMats[(a+1)%leafMats.length],x,2.25*scale,z);
+        leaf.rotation.z=Math.PI/2+a*Math.PI/3;
+        leaf.rotation.x=0.28+a*0.07;
+      }
+    }
+    function shrub(x,z,scale=1){
+      const bush=add(new THREE.IcosahedronGeometry(0.9*scale,1),leafMats[Math.abs(Math.floor(x+z))%leafMats.length],x,0.72*scale,z);
+      bush.scale.set(1.25,0.8,0.9);
+    }
+    for(let i=0;i<34;i++){
+      const side=i%2===0?-1:1, z=-520+i*31;
+      if(i%3===0) bananaPlant(side*(35+(i%4)*3),z,0.8+(i%3)*0.12);
+      if(i%2===0) shrub(side*(15+(i%5)*2),z+9,0.55+(i%3)*0.15);
+    }
+
+    // A few bamboo clusters at the edge of village yards.
+    function bambooCluster(x,z){
+      for(let b=0;b<7;b++){
+        const bx=x+(b%3-1)*0.28, bz=z+Math.floor(b/3)*0.28;
+        const stalk=add(new THREE.CylinderGeometry(0.045,0.065,5.5+(b%3)*0.5,7),mat(0x71834a),bx,2.8,bz);
+        stalk.rotation.z=(b-3)*0.035;
+        for(let h=1;h<5;h++) add(new THREE.TorusGeometry(0.052,0.018,5,8),mat(0x3f5c30),bx,0.6+h*1.0,bz);
+      }
+      for(let j=0;j<10;j++){
+        const leaf=add(new THREE.ConeGeometry(0.12,1.5,4),leafMats[j%3],x+(j%4)*0.3,5.1+(j%3)*0.22,z+(j%3)*0.25);
+        leaf.rotation.z=(j-4)*0.18;
+      }
+    }
+    bambooCluster(-49,-80);bambooCluster(48,185);bambooCluster(-52,360);
+
     // Rural Bangladesh homesteads: varied tin roofs, plaster walls and verandas.
     const wallMats = [mat(0xc8b99a), mat(0xb7b4a4), mat(0xd2c7ad), mat(0x9fae9a)];
     const roofMats = [mat(0x65747b,0.65), mat(0x8b5140,0.75), mat(0x59666a,0.65)];
