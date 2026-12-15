@@ -9,6 +9,10 @@
   window.BRO.Map.buildCore(scene);
   const player = window.BRO.Character.create(scene);
   const firstBus = window.BRO.Bus.create(scene, -4, 0, "hanif");
+  if (window.BRO.VehicleModels) {
+    window.BRO.VehicleModels.loadBus(firstBus);
+    window.BRO.VehicleModels.loadTruck(scene, 18, -26);
+  }
 
   const state = {
     scene, player, activeBus: firstBus, inBus: false,
