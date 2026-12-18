@@ -1,0 +1,4 @@
+window.GAME_CONFIG = {
+  hanifBusModelUrl:
+    "https://drive.google.com/uc?export=download&id=1EJbzlGTQEyOqE-wH0gfa8ngSVoPWxxdo"
+};
