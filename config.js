@@ -12,6 +12,6 @@ window.BRO.CONFIG = {
   // Add a properly licensed bus horn recording later.
   busHornUrl: "",
   // Upload the compressed GLB files into the repository /models folder.
-  hanifBusModelUrl: "models/hanif-bus.glb.gz",
+  hanifBusModelUrl: "https://drive.google.com/uc?export=download&id=1EJbzlGTQEyOqE-wH0gfa8ngSVoPWxxdo",
   truckModelUrl: "models/decorated-truck.glb.gz"
 };
