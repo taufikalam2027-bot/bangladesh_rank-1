@@ -11,7 +11,8 @@ window.BRO.CONFIG = {
   nationalAnthemUrl: "",
   // Add a properly licensed bus horn recording later.
   busHornUrl: "",
-  // Upload the compressed GLB files into the repository /models folder.
+  // Existing Hanif bus model.
   hanifBusModelUrl: "https://drive.google.com/uc?export=download&id=1EJbzlGTQEyOqE-wH0gfa8ngSVoPWxxdo",
-  truckModelUrl: "models/decorated-truck.glb.gz"
+  // Public Hugging Face GLB asset.
+  truckModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/decorated%20truck%203d%20model.glb"
 };
