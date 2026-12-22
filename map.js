@@ -202,8 +202,9 @@ window.BRO.Map = {
       // Small veranda posts.
       [-w*0.32,w*0.32].forEach(dx=>add(new THREE.CylinderGeometry(0.07,0.07,2.3,7),mat(0xe0d5bd),x+dx,1.25,z-d/2-0.65,g));
     }
-    // Use the supplied real GLB houses/buildings instead of procedural house boxes.
-    if (window.BRO.WorldModels) window.BRO.WorldModels.loadHouses(scene);
+    // Load only the user's original modern-house GLB first, using the same
+    // fetch -> fit -> add-to-scene flow as the decorated truck.
+    if (window.BRO.WorldModels) window.BRO.WorldModels.loadModernHouse(scene, 23, -54);
     for (let i=0;i<22;i++) {
       const side=i%2===0?-1:1, z=-500+Math.floor(i/2)*88+(i%3)*13;
       if(i%3===0) palm(side*43,z+12,0.75);
