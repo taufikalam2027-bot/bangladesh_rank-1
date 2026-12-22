@@ -7,7 +7,7 @@ window.BRO.Textures = (function () {
     c.height = h;
     drawFn(c.getContext("2d"), w, h);
     const tex = new THREE.CanvasTexture(c);
-    tex.anisotropy = 8;
+    tex.anisotropy = 4;
     return tex;
   }
 
@@ -31,15 +31,15 @@ window.BRO.Textures = (function () {
   }
 
   function asphaltTexture() {
-    const tex = makeCanvas(1024, 1024, (ctx, w, h) => {
+    const tex = makeCanvas(512, 512, (ctx, w, h) => {
       ctx.fillStyle = "#303234"; ctx.fillRect(0, 0, w, h);
-      for (let i = 0; i < 26000; i++) {
+      for (let i = 0; i < 6500; i++) {
         const shade = 90 + Math.floor(Math.random() * 70);
         ctx.fillStyle = `rgba(${shade},${shade},${shade},${Math.random() * 0.13})`;
         const size = Math.random() * 2.2 + 0.35;
         ctx.fillRect(Math.random() * w, Math.random() * h, size, size);
       }
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < 10; i++) {
         ctx.strokeStyle = "rgba(12,14,15,0.18)";
         ctx.lineWidth = 1 + Math.random() * 2;
         ctx.beginPath();
@@ -55,10 +55,10 @@ window.BRO.Textures = (function () {
   }
 
   function soilTexture() {
-    const tex = makeCanvas(1024, 1024, (ctx, w, h) => {
+    const tex = makeCanvas(512, 512, (ctx, w, h) => {
       ctx.fillStyle = "#62774a"; ctx.fillRect(0, 0, w, h);
       const colors = ["rgba(37,75,39,0.16)", "rgba(135,132,74,0.18)", "rgba(170,157,104,0.12)", "rgba(25,59,35,0.12)"];
-      for (let i = 0; i < 9000; i++) {
+      for (let i = 0; i < 2600; i++) {
         ctx.fillStyle = colors[i % colors.length];
         const size = 2 + Math.random() * 18;
         ctx.beginPath();
