@@ -47,31 +47,49 @@ window.BRO.WorldModels = {
       ["colorful", config.colorfulHouseModelUrl],
       ["modern", config.modernHouseModelUrl]
     ];
-    const templates = {};
-    for (const [name, url] of specs) {
-      if (!url) continue;
+
+    // Download the two house assets together, without changing their geometry or textures.
+    const loaded = await Promise.all(specs.map(async ([name, url]) => {
+      if (!url) return [name, null];
       try {
-        const root = await this.fetchScene(url);
-        templates[name] = this.fit(root, 8.5, false);
+        const root = this.fit(await this.fetchScene(url), 8.5, false);
         console.info("Loaded original " + name + " house GLB.");
+        return [name, root];
       } catch (error) {
         console.error("Could not load " + name + " house GLB.", error);
+        return [name, null];
       }
-    }
+    }));
+    const templates = Object.fromEntries(loaded.filter((entry) => entry[1]));
     this.houseTemplates = templates;
-    const positions = [];
+
+    // Replace the four placeholder houses beside the starting area.
+    const startPositions = [
+      { x: -38, z: 35, type: "colorful" },
+      { x: -48, z: 52, type: "modern" },
+      { x: 36, z: -65, type: "colorful" },
+      { x: 44, z: 48, type: "modern" }
+    ];
+    // Add the supplied house models along the highway homesteads as well.
+    const roadsidePositions = [];
     for (let i = 0; i < 22; i++) {
       const side = i % 2 === 0 ? -1 : 1;
       const z = -500 + Math.floor(i / 2) * 88 + (i % 3) * 13;
-      positions.push({ x: side * (30 + (i % 4) * 7), z, type: i % 2 === 0 ? "colorful" : "modern" });
+      roadsidePositions.push({
+        x: side * (30 + (i % 4) * 7),
+        z,
+        type: i % 2 === 0 ? "colorful" : "modern"
+      });
     }
-    positions.forEach((spot) => {
+
+    [...startPositions, ...roadsidePositions].forEach((spot) => {
       const template = templates[spot.type] || templates.colorful || templates.modern;
       if (!template) return;
       const model = template.clone(true);
       model.position.set(spot.x, 0, spot.z);
       scene.add(model);
     });
+
     if (config.apartmentModelUrl) {
       try {
         const apartment = this.fit(await this.fetchScene(config.apartmentModelUrl), 18, false);
