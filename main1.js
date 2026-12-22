@@ -6,6 +6,10 @@ window.addEventListener("load", () => {
   window.BRO.Graphics1.initRain(state.scene);
   window.BRO.Map2.buildWorldExpansion(state.scene);
   window.BRO.Traffic1.init(state.scene);
+  if (window.BRO.WorldModels) {
+    const police = window.BRO.Traffic1.trucks.find(v => v.kind === "police-pickup");
+    window.BRO.WorldModels.loadPolicePickup(police);
+  }
   window.BRO.Cheats1.init(state);
 
   window.addEventListener("keydown", (e) => {
