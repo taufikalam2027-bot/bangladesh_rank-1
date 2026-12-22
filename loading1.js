@@ -18,12 +18,9 @@ bottom.style.cssText="position:absolute;left:5%;bottom:5%;font:bold 10px Arial;l
 const bar=document.createElement("div");bar.style.cssText="position:absolute;bottom:0;left:0;right:0;height:4px;background:#ffffff25";overlay.appendChild(bar);
 const fill=document.createElement("div");fill.style.cssText="height:100%;width:0;background:linear-gradient(90deg,#006a4e,#f42a41,#f6d27b)";bar.appendChild(fill);
 const scenes=[
-["THE SPIRIT OF BANGLADESH","বাংলাদেশ","একটি দেশ • এক অদম্য গল্প","flag",4200],
-["THE LAND OF STORIES","বাংলার গ্রাম","সবুজ গ্রাম • মাটির ঘর • আপন মানুষ","village",3800],
-["ENDLESS GREEN","ধানের মাঠ","দিগন্তজোড়া সবুজ আর সোনালি আলো","fields",3800],
-["RIVER LIFE","নদীর ঘাট","নৌকা, নদী আর জীবনের চলাচল","ghat",3800],
-["THE ROYAL BENGAL TIGER","জাতীয় পশু — রয়েল বেঙ্গল টাইগার","সুন্দরবনের গর্ব","tiger",3800],
-["NATURE OF BANGLADESH","জাতীয় ফুল ও জাতীয় ফল","শাপলা • কাঁঠাল","nature",4200]
+["THE SPIRIT OF BANGLADESH","বাংলাদেশ","একটি দেশ • এক অদম্য গল্প","flag",1400],
+["THE LAND OF STORIES","বাংলার গ্রাম","সবুজ গ্রাম • মাটির ঘর • আপন মানুষ","village",1400],
+["ENDLESS GREEN","বাংলার প্রকৃতি","সবুজ মাঠ • নদী • প্রাণের বাংলাদেশ","fields",1400]
 ];
 let W=0,H=0,D=1,index=0,start=0,raf=0;
 function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;ctx.setTransform(D,0,0,D,0,0)}
@@ -51,7 +48,7 @@ cancelAnimationFrame(raf);
 const custom=[cfg.firstSlide].concat(Array.isArray(cfg.threeSlides)?cfg.threeSlides.slice(0,3):[]).concat([cfg.bigLoadingSlide]).filter(Boolean);
 for(const src of custom){let im=new Image();im.src=src;await new Promise(r=>{im.onload=r;im.onerror=r});if(im.naturalWidth){ctx.clearRect(0,0,W,H);ctx.drawImage(im,0,0,W,H);await wait(2400)}}
 kicker.textContent="";title.textContent="BANGLADESH RANK ONE";sub.textContent="LOADING THE OPEN WORLD...";let t0=performance.now();
-await new Promise(resolve=>{function tick(now){let p=Math.min(100,(now-t0)/9000*100);fill.style.width=p+"%";sub.textContent="LOADING THE OPEN WORLD...  "+Math.floor(p)+"%";if(p<100)requestAnimationFrame(tick);else resolve()}requestAnimationFrame(tick)});
+await new Promise(resolve=>{function tick(now){let p=Math.min(100,(now-t0)/1500*100);fill.style.width=p+"%";sub.textContent="LOADING THE OPEN WORLD...  "+Math.floor(p)+"%";if(p<100)requestAnimationFrame(tick);else resolve()}requestAnimationFrame(tick)});
 let hud=document.getElementById("hud");if(hud)hud.style.display="block";overlay.style.transition="transform .9s cubic-bezier(.76,0,.24,1)";overlay.style.transform="translateY(105%)";await wait(920);overlay.style.display="none";
 }
 play();
