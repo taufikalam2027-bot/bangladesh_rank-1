@@ -204,8 +204,8 @@ window.BRO.Map = {
     }
     // Load only the user's original modern-house GLB first, using the same
     // fetch -> fit -> add-to-scene flow as the decorated truck.
-    if (window.BRO.WorldModels) window.BRO.WorldModels.loadModernHouse(scene, 18, 25);
-    if (window.BRO.WorldModels) window.BRO.WorldModels.loadColorfulHouse(scene, -20, 25);
+    if (window.BRO.WorldModels) window.BRO.WorldModels.loadModernHouse(scene, 14, -12);
+    if (window.BRO.WorldModels) window.BRO.WorldModels.loadColorfulHouse(scene, -18, -12);
     for (let i=0;i<22;i++) {
       const side=i%2===0?-1:1, z=-500+Math.floor(i/2)*88+(i%3)*13;
       if(i%3===0) palm(side*43,z+12,0.75);
