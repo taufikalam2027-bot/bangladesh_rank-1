@@ -40,7 +40,7 @@ window.BRO.WorldModels = {
     return root;
   },
 
-  async loadModernHouse(scene, x = 18, z = 25) {
+  async loadModernHouse(scene, x = 14, z = -12) {
     if (this.modernHouse && this.modernHouse.parent === scene) return this.modernHouse;
     const config = window.BRO.CONFIG || {};
     const url = config.modernHouseModelUrl;
@@ -56,7 +56,7 @@ window.BRO.WorldModels = {
       let bounds = new THREE.Box3().setFromObject(model);
       const size = bounds.getSize(new THREE.Vector3());
       const horizontalSize = Math.max(size.x, size.z, 0.001);
-      model.scale.multiplyScalar(25 / horizontalSize);
+      model.scale.multiplyScalar(24 / horizontalSize);
       model.updateMatrixWorld(true);
       bounds = new THREE.Box3().setFromObject(model);
       const center = bounds.getCenter(new THREE.Vector3());
@@ -95,7 +95,7 @@ window.BRO.WorldModels = {
   },
 
 
-  async loadColorfulHouse(scene, x = -20, z = 25) {
+  async loadColorfulHouse(scene, x = -18, z = -12) {
     if (this.colorfulHouse && this.colorfulHouse.parent === scene) return this.colorfulHouse;
     const url = (window.BRO.CONFIG || {}).colorfulHouseModelUrl;
     if (!url) { console.error("[ColorfulHouse] GLB URL missing."); return null; }
