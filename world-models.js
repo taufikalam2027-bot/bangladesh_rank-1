@@ -40,7 +40,7 @@ window.BRO.WorldModels = {
     return root;
   },
 
-  async loadModernHouse(scene, x = 23, z = -54) {
+  async loadModernHouse(scene, x = 14, z = -12) {
     if (this.modernHouse) return this.modernHouse;
     const url = window.BRO.CONFIG && window.BRO.CONFIG.modernHouseModelUrl;
     if (!url) {
@@ -48,7 +48,7 @@ window.BRO.WorldModels = {
       return null;
     }
     try {
-      const model = this.fit(await this.fetchScene(url), 8.5, false);
+      const model = this.fit(await this.fetchScene(url), 15, false);
       model.position.set(x, 0, z);
       scene.add(model);
       this.modernHouse = model;
