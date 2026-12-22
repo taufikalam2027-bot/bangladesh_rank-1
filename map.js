@@ -173,7 +173,7 @@ window.BRO.Map = {
     const wallMats = [mat(0xc8b99a), mat(0xb7b4a4), mat(0xd2c7ad), mat(0x9fae9a)];
     const roofMats = [mat(0x65747b,0.65), mat(0x8b5140,0.75), mat(0x59666a,0.65)];
     function house(x,z,seed) {
-      const g = new THREE.Group(); scene.add(g);
+      const g = new THREE.Group(); g.name = "FallbackHouse_" + seed; scene.add(g);
       const w = 5.5 + (seed%3)*1.2, h = 3.1 + (seed%2)*0.4, d = 5.2 + (seed%4)*0.5;
       add(new THREE.BoxGeometry(w,h,d), wallMats[seed%wallMats.length], x,h/2,z,g);
       const roofL = add(new THREE.BoxGeometry(w*0.59,0.14,d+0.7), roofMats[seed%roofMats.length], x-w*0.245,h+0.52,z,g);
@@ -210,6 +210,7 @@ window.BRO.Map = {
     if (window.BRO.WorldModels) {
       window.BRO.WorldModels.loadModernHouse(scene, 14, -12).catch(err => console.error("[ModernHouse] load failed:", err));
       window.BRO.WorldModels.loadColorfulHouse(scene, -18, -12).catch(err => console.error("[ColorfulHouse] load failed:", err));
+      window.BRO.WorldModels.loadApartmentHouse(scene, -40, -12).catch(err => console.error("[ApartmentHouse] load failed:", err));
     }
     for (let i=0;i<22;i++) {
       const side=i%2===0?-1:1, z=-500+Math.floor(i/2)*88+(i%3)*13;
