@@ -40,7 +40,7 @@ window.BRO.WorldModels = {
     return root;
   },
 
-  async loadModernHouse(scene, x = 18, z = 12) {
+  async loadModernHouse(scene, x = 18, z = 25) {
     if (this.modernHouse && this.modernHouse.parent === scene) return this.modernHouse;
     const config = window.BRO.CONFIG || {};
     const url = config.modernHouseModelUrl;
@@ -56,7 +56,7 @@ window.BRO.WorldModels = {
       let bounds = new THREE.Box3().setFromObject(model);
       const size = bounds.getSize(new THREE.Vector3());
       const horizontalSize = Math.max(size.x, size.z, 0.001);
-      model.scale.multiplyScalar(15 / horizontalSize);
+      model.scale.multiplyScalar(25 / horizontalSize);
       model.updateMatrixWorld(true);
       bounds = new THREE.Box3().setFromObject(model);
       const center = bounds.getCenter(new THREE.Vector3());
@@ -90,6 +90,46 @@ window.BRO.WorldModels = {
       return houseRoot;
     } catch (error) {
       console.error("[ModernHouse] Original GLB failed in truck-style loader pipeline.", error);
+      return null;
+    }
+  },
+
+
+  async loadColorfulHouse(scene, x = -20, z = 25) {
+    if (this.colorfulHouse && this.colorfulHouse.parent === scene) return this.colorfulHouse;
+    const url = (window.BRO.CONFIG || {}).colorfulHouseModelUrl;
+    if (!url) { console.error("[ColorfulHouse] GLB URL missing."); return null; }
+    try {
+      const bytes = await window.BRO.VehicleModels.readModel(url);
+      const model = await window.BRO.VehicleModels.parse(bytes);
+      model.updateMatrixWorld(true);
+      let bounds = new THREE.Box3().setFromObject(model);
+      const size = bounds.getSize(new THREE.Vector3());
+      const horizontalSize = Math.max(size.x, size.z, 0.001);
+      model.scale.multiplyScalar(22 / horizontalSize);
+      model.updateMatrixWorld(true);
+      bounds = new THREE.Box3().setFromObject(model);
+      const center = bounds.getCenter(new THREE.Vector3());
+      model.position.set(-center.x, -bounds.min.y, -center.z);
+      model.traverse((node) => {
+        if (!node.isMesh) return;
+        node.castShadow = true;
+        node.receiveShadow = true;
+        if (node.material) {
+          const materials = Array.isArray(node.material) ? node.material : [node.material];
+          materials.forEach((material) => { material.side = THREE.DoubleSide; material.needsUpdate = true; });
+        }
+      });
+      const root = new THREE.Group();
+      root.name = "UserOriginalColorfulHouse";
+      root.position.set(x, 0, z);
+      root.add(model);
+      scene.add(root);
+      this.colorfulHouse = root;
+      console.info("[ColorfulHouse] Original GLB loaded.", {position: root.position.toArray(), dimensions: size.toArray()});
+      return root;
+    } catch (error) {
+      console.error("[ColorfulHouse] Original GLB failed.", error);
       return null;
     }
   },
