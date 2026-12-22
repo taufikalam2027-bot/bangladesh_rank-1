@@ -39,33 +39,39 @@ window.BRO.Map = {
       add(new THREE.BoxGeometry(3.2, 0.12, 1200), mat(0x8b8065), x + (x < 0 ? -1.9 : 1.9), -0.01, 0);
     });
 
-    // River crossing and bridge on the highway.
-    const water = add(new THREE.PlaneGeometry(1400, 58), mat(0x397f91, 0.2, { metalness: 0.05 }), 0, 0.015, -185);
+    // River crossing with a clearly visible shallow arched bridge.
+    const water = add(new THREE.PlaneGeometry(1400, 58), mat(0x286b80, 0.2, { metalness: 0.08 }), 0, 0.015, -185);
     water.rotation.x = -Math.PI / 2;
-    // Shallow arched bridge deck, built from short segments for a smooth rise.
-    const deckMat = mat(0x777d80, 0.75);
-    const railMat = mat(0xb7b9b4);
-    const postMat = mat(0x929996);
-    const deckSegments = 32;
-    const bridgeLength = 64;
-    const segmentLength = bridgeLength / deckSegments;
-    const bridgeCurve = (z) => 0.78 + 0.62 * (1 - Math.pow(Math.abs(z + 185) / 32, 2));
-    for (let i = 0; i < deckSegments; i++) {
-      const z = -185 - 32 + (i + 0.5) * segmentLength;
-      const slope = (bridgeCurve(z + 0.2) - bridgeCurve(z - 0.2)) / 0.4;
-      const deck = add(new THREE.BoxGeometry(19.5, 0.42, segmentLength + 0.08), deckMat, 0, bridgeCurve(z), z);
-      deck.rotation.x = -Math.atan(slope);
+    const deckMat = mat(0x3f484c, 0.88);
+    const railMat = mat(0x1e514c, 0.62, { metalness: 0.12 });
+    const accentMat = mat(0xd9b34a, 0.62, { metalness: 0.18 });
+    const postMat = mat(0x24433f, 0.72);
+    const bridgeLength = 64, bridgeSegments = 48, segmentLength = bridgeLength / bridgeSegments;
+    const bridgeY = (z) => 0.12 + 1.18 * Math.max(0, 1 - Math.pow(Math.abs(z + 185) / 32, 2));
+    for (let i = 0; i < bridgeSegments; i++) {
+      const z = -217 + (i + 0.5) * segmentLength;
+      const slope = (bridgeY(z + 0.15) - bridgeY(z - 0.15)) / 0.3;
+      const slab = add(new THREE.BoxGeometry(19.5, 0.48, segmentLength + 0.045), deckMat, 0, bridgeY(z), z);
+      slab.rotation.x = -Math.atan(slope);
+      // Continuous yellow edge strips make the bridge deck easy to distinguish.
+      [-8.95, 8.95].forEach(x => {
+        const stripe = add(new THREE.BoxGeometry(0.16, 0.035, segmentLength + 0.04), accentMat, x, bridgeY(z) + 0.25, z);
+        stripe.rotation.x = -Math.atan(slope);
+      });
     }
-    [-9.3, 9.3].forEach(x => {
-      for (let i = 0; i < deckSegments; i++) {
-        const z = -217 + (i + 0.5) * segmentLength;
-        const y = bridgeCurve(z) + 0.78;
-        const slope = (bridgeCurve(z + 0.2) - bridgeCurve(z - 0.2)) / 0.4;
-        const rail = add(new THREE.BoxGeometry(0.32, 0.22, segmentLength + 0.08), railMat, x, y, z);
-        rail.rotation.x = -Math.atan(slope);
+    [-9.35, 9.35].forEach(x => {
+      for (let i = 0; i <= bridgeSegments; i++) {
+        const z = -217 + i * segmentLength;
+        const post = add(new THREE.BoxGeometry(0.24, 0.95, 0.24), postMat, x, bridgeY(z) + 0.72, z);
+        if (i % 4 === 0) {
+          const cap = add(new THREE.BoxGeometry(0.34, 0.13, 0.34), accentMat, x, bridgeY(z) + 1.23, z);
+        }
       }
-      for (let z = -213; z <= -157; z += 7) {
-        add(new THREE.BoxGeometry(0.22, 0.62, 0.22), postMat, x, bridgeCurve(z) + 0.39, z);
+      for (let i = 0; i < bridgeSegments; i++) {
+        const z = -217 + (i + 0.5) * segmentLength;
+        const slope = (bridgeY(z + 0.15) - bridgeY(z - 0.15)) / 0.3;
+        const rail = add(new THREE.BoxGeometry(0.28, 0.22, segmentLength + 0.06), railMat, x, bridgeY(z) + 1.15, z);
+        rail.rotation.x = -Math.atan(slope);
       }
     });
 
