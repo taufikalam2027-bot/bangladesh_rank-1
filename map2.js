@@ -42,7 +42,7 @@ window.BRO.Map2 = {
     beach.position.set(220, 0.04, -100);
     scene.add(beach);
 
-    for (let i = 0; i < 45; i++) {
+    for (let i = 0; i < 32; i++) {
       const fx = -110 - Math.random() * 90;
       const fz = -100 - Math.random() * 90;
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 4), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
