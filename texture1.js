@@ -7,7 +7,7 @@ window.BRO.Textures1 = (function () {
     c.height = h;
     drawFn(c.getContext("2d"), w, h);
     const tex = new THREE.CanvasTexture(c);
-    tex.anisotropy = 8;
+    tex.anisotropy = 4;
     return tex;
   }
 
