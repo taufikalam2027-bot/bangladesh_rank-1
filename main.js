@@ -1,7 +1,8 @@
 (function startGame() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 600);
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
   renderer.setSize(window.innerWidth, window.innerHeight);
   document.body.appendChild(renderer.domElement);
 
@@ -11,8 +12,8 @@
   const firstBus = window.BRO.Bus.create(scene, -4, 0, "hanif");
 
   const state = {
-    scene, player, activeBus: firstBus, truck: null,
-    inBus: false, inTruck: false,
+    scene, player, activeBus: firstBus, truck: null, currentTrafficTruck: null,
+    inBus: false, inTruck: false, inTrafficTruck: false,
     superSpeed: false, superJump: false, isNight: false,
     busSpeed: 0, truckSpeed: 0,
     steeringInput: 0, truckSteeringInput: 0,
@@ -43,10 +44,13 @@
         state.inBus = false;
         player.mesh.visible = true;
         player.mesh.position.copy(state.activeBus.mesh.position).add(new THREE.Vector3(3.5, 0, 0));
-      } else if (state.inTruck) {
+      } else if (state.inTruck || state.inTrafficTruck) {
+        const leavingTruck = state.inTrafficTruck ? state.currentTrafficTruck : state.truck;
         state.inTruck = false;
+        state.inTrafficTruck = false;
+        state.currentTrafficTruck = null;
         player.mesh.visible = true;
-        player.mesh.position.copy(state.truck.mesh.position).add(new THREE.Vector3(4.2, 0, 0));
+        player.mesh.position.copy(leavingTruck.mesh.position).add(new THREE.Vector3(4.2, 0, 0));
         state.truckSpeed = 0;
       } else if (player.mesh.position.distanceTo(state.activeBus.mesh.position) < 8) {
         state.inBus = true;
@@ -54,6 +58,14 @@
       } else if (state.truck && player.mesh.position.distanceTo(state.truck.mesh.position) < 9) {
         state.inTruck = true;
         player.mesh.visible = false;
+      } else if (window.BRO.Traffic1) {
+        const nearby = window.BRO.Traffic1.findNearby(player.mesh.position, 8);
+        if (nearby) {
+          state.inTrafficTruck = true;
+          state.currentTrafficTruck = nearby;
+          player.mesh.visible = false;
+          state.truckSpeed = 0;
+        }
       }
     }
 
@@ -71,13 +83,14 @@
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
     const mult = state.superSpeed ? 2.2 : 1;
-    const driving = state.inBus || state.inTruck;
-    const vehicle = state.inTruck ? state.truck : state.activeBus;
+    const driving = state.inBus || state.inTruck || state.inTrafficTruck;
+    const isAnyTruck = state.inTruck || state.inTrafficTruck;
+    const vehicle = state.inTrafficTruck ? state.currentTrafficTruck : state.inTruck ? state.truck : state.activeBus;
     const target = driving ? vehicle.mesh : player.mesh;
     let moving = false;
 
     if (driving) {
-      const isTruck = state.inTruck;
+      const isTruck = isAnyTruck;
       const speedKey = isTruck ? "truckSpeed" : "busSpeed";
       const steerKey = isTruck ? "truckSteeringInput" : "steeringInput";
       const maxForward = isTruck ? 24 : (state.superSpeed ? 27 : 18);
@@ -132,8 +145,8 @@
 
     const camOffset = new THREE.Vector3(
       0,
-      state.inBus ? 6.5 : state.inTruck ? 5.8 : 3.2,
-      state.inBus ? 15 : state.inTruck ? 13.5 : 6.8
+      state.inBus ? 6.5 : state.inTruck || state.inTrafficTruck ? 5.8 : 3.2,
+      state.inBus ? 15 : state.inTruck || state.inTrafficTruck ? 13.5 : 6.8
     );
     camOffset.applyQuaternion(target.quaternion);
     camera.position.lerp(target.position.clone().add(camOffset), 0.12);
@@ -147,8 +160,8 @@
         speedReadout.style.cssText = "position:fixed;left:20px;top:18px;z-index:12;padding:10px 14px;border-radius:9px;background:rgba(8,14,20,.72);border-left:3px solid #e6e1c5;color:#fff;font:600 14px Segoe UI,sans-serif;letter-spacing:.4px;pointer-events:none";
         document.body.appendChild(speedReadout);
       }
-      const speed = state.inTruck ? state.truckSpeed : state.busSpeed;
-      speedReadout.textContent = (state.inTruck ? "TRUCK • " : "BUS • ") + Math.round(Math.abs(speed) * 3.6) + " km/h";
+      const speed = isAnyTruck ? state.truckSpeed : state.busSpeed;
+      speedReadout.textContent = (isAnyTruck ? "TRUCK • " : "BUS • ") + Math.round(Math.abs(speed) * 3.6) + " km/h";
     } else {
       const speedReadout = document.getElementById("bro-speed-readout");
       if (speedReadout) speedReadout.remove();
