@@ -40,22 +40,56 @@ window.BRO.WorldModels = {
     return root;
   },
 
-  async loadModernHouse(scene, x = 14, z = -12) {
-    if (this.modernHouse) return this.modernHouse;
-    const url = window.BRO.CONFIG && window.BRO.CONFIG.modernHouseModelUrl;
+  async loadModernHouse(scene, x = 18, z = 12) {
+    if (this.modernHouse && this.modernHouse.parent === scene) return this.modernHouse;
+    const config = window.BRO.CONFIG || {};
+    const url = config.modernHouseModelUrl;
     if (!url) {
-      console.error("Modern house GLB URL is missing.");
+      console.error("[ModernHouse] CONFIG.modernHouseModelUrl is missing.");
       return null;
     }
     try {
-      const model = this.fit(await this.fetchScene(url), 15, false);
-      model.position.set(x, 0, z);
-      scene.add(model);
-      this.modernHouse = model;
-      console.info("Original modern house GLB loaded into the game world.");
-      return model;
+      // Match the proven decorated-truck pipeline: fetch bytes -> GLTFLoader.parse -> add Group to scene.
+      const bytes = await window.BRO.VehicleModels.readModel(url);
+      const model = await window.BRO.VehicleModels.parse(bytes);
+      model.updateMatrixWorld(true);
+      let bounds = new THREE.Box3().setFromObject(model);
+      const size = bounds.getSize(new THREE.Vector3());
+      const horizontalSize = Math.max(size.x, size.z, 0.001);
+      model.scale.multiplyScalar(15 / horizontalSize);
+      model.updateMatrixWorld(true);
+      bounds = new THREE.Box3().setFromObject(model);
+      const center = bounds.getCenter(new THREE.Vector3());
+      model.position.set(-center.x, -bounds.min.y, -center.z);
+      model.traverse((node) => {
+        if (!node.isMesh) return;
+        node.castShadow = true;
+        node.receiveShadow = true;
+        if (node.material) {
+          const materials = Array.isArray(node.material) ? node.material : [node.material];
+          materials.forEach((material) => {
+            material.side = THREE.DoubleSide;
+            material.needsUpdate = true;
+          });
+        }
+      });
+      const houseRoot = new THREE.Group();
+      houseRoot.name = "UserOriginalModernHouse";
+      houseRoot.position.set(x, 0, z);
+      houseRoot.add(model);
+      scene.add(houseRoot);
+      this.modernHouse = houseRoot;
+      console.info("[ModernHouse] Original GLB loaded and added to scene.", {
+        url, position: houseRoot.position.toArray(),
+        dimensions: size.toArray(), meshCount: (() => {
+          let count = 0;
+          model.traverse((node) => { if (node.isMesh) count++; });
+          return count;
+        })()
+      });
+      return houseRoot;
     } catch (error) {
-      console.error("Modern house GLB failed to load.", error);
+      console.error("[ModernHouse] Original GLB failed in truck-style loader pipeline.", error);
       return null;
     }
   },
