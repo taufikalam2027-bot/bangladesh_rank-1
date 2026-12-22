@@ -15,16 +15,8 @@ window.BRO.Map2 = {
   ],
 
   buildWorldExpansion(scene) {
-    const tinTex = window.BRO.Textures1.tinRoofTexture();
-
-    [[-38, 35], [-48, 52], [36, -65], [44, 48]].forEach(([hx, hz]) => {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(7, 3.6, 5.5), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
-      wall.position.set(hx, 1.8, hz);
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(5.5, 2.2, 4), new THREE.MeshStandardMaterial({ map: tinTex }));
-      roof.position.set(hx, 4.7, hz);
-      roof.rotation.y = Math.PI / 4;
-      scene.add(wall, roof);
-    });
+    // The four placeholder houses were removed. Original Hugging Face GLB
+    // houses are loaded by BRO.WorldModels.loadHouses() from map.js.
 
     const sea = new THREE.Mesh(
       new THREE.PlaneGeometry(320, 260),
