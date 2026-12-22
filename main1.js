@@ -16,7 +16,7 @@ window.addEventListener("load", () => {
 
   function loopExt() {
     requestAnimationFrame(loopExt);
-    window.BRO.Traffic1.update();
+    window.BRO.Traffic1.update(state);
     window.BRO.Graphics1.updateRain(state.player.mesh.position);
   }
   loopExt();
