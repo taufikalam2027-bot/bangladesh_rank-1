@@ -124,7 +124,7 @@
       if (!isTruck && vehicle.wheels) {
         vehicle.wheels.forEach((w) => (w.rotation.x -= state[speedKey] * dt / 0.55));
       }
-    } else {
+    } else if (!state.isFallen) {
       const walkSpeed = (keys["shift"] ? 8.0 : 4.5) * mult;
       if (keys["w"] || keys["arrowup"]) { target.translateZ(-walkSpeed * dt); moving = true; }
       if (keys["s"] || keys["arrowdown"]) { target.translateZ(walkSpeed * 0.65 * dt); moving = true; }
