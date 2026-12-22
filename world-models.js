@@ -40,6 +40,26 @@ window.BRO.WorldModels = {
     return root;
   },
 
+  async loadModernHouse(scene, x = 23, z = -54) {
+    if (this.modernHouse) return this.modernHouse;
+    const url = window.BRO.CONFIG && window.BRO.CONFIG.modernHouseModelUrl;
+    if (!url) {
+      console.error("Modern house GLB URL is missing.");
+      return null;
+    }
+    try {
+      const model = this.fit(await this.fetchScene(url), 8.5, false);
+      model.position.set(x, 0, z);
+      scene.add(model);
+      this.modernHouse = model;
+      console.info("Original modern house GLB loaded into the game world.");
+      return model;
+    } catch (error) {
+      console.error("Modern house GLB failed to load.", error);
+      return null;
+    }
+  },
+
   async loadHouses(scene) {
     if (this.houseTemplates) return;
     const config = window.BRO.CONFIG || {};
