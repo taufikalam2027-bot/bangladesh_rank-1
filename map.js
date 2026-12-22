@@ -7,8 +7,8 @@ window.BRO.Map = {
     const add = (geometry, material, x, y, z, parent = scene) => {
       const mesh = new THREE.Mesh(geometry, material);
       mesh.position.set(x, y, z);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
       parent.add(mesh);
       return mesh;
     };
@@ -25,7 +25,8 @@ window.BRO.Map = {
 
     // Main two-way highway, shoulders, edge lines and broken centre markings.
     add(new THREE.PlaneGeometry(22, 1200), mat(0x777875, 0.96), 0, 0.005, 0).rotation.x = -Math.PI / 2;
-    add(new THREE.PlaneGeometry(18, 1200), new THREE.MeshStandardMaterial({ map: window.BRO.Textures.asphaltTexture(), roughness: 0.94, bumpMap: window.BRO.Textures.asphaltTexture(), bumpScale: 0.035 }), 0, 0.018, 0).rotation.x = -Math.PI / 2;
+    const asphaltTex = window.BRO.Textures.asphaltTexture();
+    add(new THREE.PlaneGeometry(18, 1200), new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.96 }), 0, 0.018, 0).rotation.x = -Math.PI / 2;
     const lineMat = mat(0xe8e5d8, 0.7, { emissive: 0x151515 });
     const yellowMat = mat(0xe5b83d, 0.7);
     [-8.35, 8.35].forEach(x => add(new THREE.PlaneGeometry(0.18, 1200), lineMat, x, 0.032, 0).rotation.x = -Math.PI / 2);
@@ -131,7 +132,7 @@ window.BRO.Map = {
         const scale=0.72+(col%4)*0.08;dummy.scale.set(scale,scale,scale);
         dummy.updateMatrix();crops.setMatrixAt(n++,dummy.matrix);
       }
-      crops.instanceMatrix.needsUpdate=true;crops.castShadow=false;crops.receiveShadow=true;scene.add(crops);
+      crops.instanceMatrix.needsUpdate=true;crops.castShadow=false;crops.receiveShadow=false;scene.add(crops);
     }
 
     // Banana groves and dense low shrubs around homesteads.
