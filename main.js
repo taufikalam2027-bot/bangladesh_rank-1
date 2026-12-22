@@ -72,7 +72,7 @@
 
     if (k === "h" && state.inBus) state.activeBus.playHorn();
     if (k === "l" && state.inBus) state.activeBus.toggleLights();
-    if (k === " " && onGround && !state.inBus && !state.inTruck) {
+    if (k === " " && onGround && !state.inBus && !state.inTruck && !state.inTrafficTruck && !state.isFallen) {
       velY = state.superJump ? 0.35 : 0.18;
       onGround = false;
     }
@@ -142,21 +142,26 @@
       }
     }
 
-    // Pedestrian collision response: brief knockdown, small health loss, then regeneration.
-    if (!driving && !state.isFallen && window.BRO.Traffic1) {
-      const nearbyTraffic = [...window.BRO.Traffic1.vehicles, ...window.BRO.Traffic1.trucks];
-      const hit = nearbyTraffic.some(v => {
-        const dx = player.mesh.position.x - v.mesh.position.x;
-        const dz = player.mesh.position.z - v.mesh.position.z;
-        return Math.hypot(dx, dz) < (v.kind === "cng" ? 1.55 : 2.15);
+    // Detect a pedestrian hit using each vehicle's actual footprint.
+    if (!driving && !state.isFallen && window.BRO.Traffic1 && performance.now() - state.lastDamageAt > 2600) {
+      const traffic = [...window.BRO.Traffic1.vehicles, ...window.BRO.Traffic1.trucks];
+      const hitVehicle = traffic.find(v => {
+        const local = player.mesh.position.clone().sub(v.mesh.position);
+        local.applyAxisAngle(new THREE.Vector3(0, 1, 0), -v.mesh.rotation.y);
+        const halfWidth = v.kind === "cng" ? 1.0 : 1.55;
+        const halfLength = v.kind === "cng" ? 1.55 : v.kind === "police-pickup" ? 2.7 : 3.8;
+        return Math.abs(local.x) < halfWidth + 0.48 && Math.abs(local.z) < halfLength + 0.55;
       });
-      if (hit && performance.now() - state.lastDamageAt > 1800) {
-        state.health = Math.max(0, state.health - 12);
+      if (hitVehicle) {
+        state.health = Math.max(0, state.health - 10);
         state.isFallen = true;
-        state.fallTimer = 1.15;
+        state.fallTimer = 1.35;
         state.lastDamageAt = performance.now();
-        player.mesh.rotation.z = 0.95;
-        player.mesh.position.y = 0.18;
+        const push = player.mesh.position.x < hitVehicle.mesh.position.x ? -1 : 1;
+        player.mesh.position.x += push * 1.25;
+        player.mesh.rotation.z = push * 1.12;
+        player.mesh.rotation.x = -0.12;
+        player.mesh.position.y = 0.16;
         velY = 0;
         onGround = true;
       }
@@ -166,6 +171,7 @@
       if (state.fallTimer <= 0) {
         state.isFallen = false;
         player.mesh.rotation.z = 0;
+        player.mesh.rotation.x = 0;
         player.mesh.position.y = 0;
       }
     } else if (performance.now() - state.lastDamageAt > 2200 && state.health < 100) {
