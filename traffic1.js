@@ -83,6 +83,36 @@ window.BRO.Traffic1 = {
       return { mesh: g, wheels, dir, speed: 0.16 + index * 0.025, kind: "truck", defaultSpeed: 0.16 + index * 0.025 };
     }
 
+    function makePolicePickup(x, z, dir) {
+      const g = new THREE.Group();
+      const white = paint(0xe8edf0, 0.48, 0.08);
+      const blue = paint(0x123f78, 0.42, 0.12);
+      const dark = paint(0x202629, 0.9);
+      const wheelGeo = new THREE.CylinderGeometry(0.39, 0.39, 0.22, 14);
+      wheelGeo.rotateZ(Math.PI / 2);
+      const wheels = [];
+      add(g, new THREE.BoxGeometry(2.05, 0.34, 4.8), dark, 0, 0.72, 0);
+      add(g, new THREE.BoxGeometry(2.08, 0.72, 2.45), white, 0, 1.18, 0.82);
+      add(g, new THREE.BoxGeometry(2.08, 0.86, 1.72), white, 0, 1.72, -1.05);
+      add(g, new THREE.BoxGeometry(1.78, 0.58, 0.06), glass, 0, 1.86, -1.93);
+      [-1.05, 1.05].forEach(sx => {
+        add(g, new THREE.BoxGeometry(0.06, 0.5, 0.95), glass, sx, 1.83, -1.05);
+        add(g, new THREE.BoxGeometry(0.16, 0.2, 2.2), blue, sx * 0.92, 1.22, 0.82);
+      });
+      add(g, new THREE.BoxGeometry(2.12, 0.22, 0.08), blue, 0, 1.47, -1.94);
+      add(g, new THREE.BoxGeometry(1.0, 0.12, 0.22), dark, 0, 2.2, -1.02);
+      add(g, new THREE.BoxGeometry(0.42, 0.16, 0.2), paint(0x2563eb), -0.25, 2.32, -1.02);
+      add(g, new THREE.BoxGeometry(0.42, 0.16, 0.2), paint(0xdc2626), 0.25, 2.32, -1.02);
+      add(g, new THREE.BoxGeometry(1.82, 0.18, 1.8), blue, 0, 1.2, 1.03);
+      [[-0.98,-1.35],[0.98,-1.35],[-0.98,1.45],[0.98,1.45]].forEach(([wx,wz]) => {
+        const w=add(g,wheelGeo,rubber,wx,0.48,wz); wheels.push(w);
+      });
+      g.position.set(x,0,z);
+      if(dir>0) g.rotation.y=Math.PI;
+      scene.add(g);
+      return {mesh:g,wheels,dir,speed:0.19,kind:"police-pickup",defaultSpeed:0.19};
+    }
+
     this.vehicles = [];
     this.trucks = [];
     for (let i = 0; i < 6; i++) {
@@ -93,6 +123,7 @@ window.BRO.Traffic1 = {
     this.trucks.push(makeTruck(6.2, -125, 1, 0));
     this.trucks.push(makeTruck(-6.2, 165, -1, 1));
     this.trucks.push(makeTruck(6.2, 410, 1, 2));
+    this.trucks.push(makePolicePickup(-6.2, -360, -1));
   },
 
   findNearby(position, radius = 8) {
