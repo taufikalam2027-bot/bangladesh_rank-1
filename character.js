@@ -84,6 +84,7 @@ window.BRO.Character = {
     const rightLeg = makeLeg(1);
 
     root.add(torso, neck, headGroup, leftArm, rightArm, leftLeg, rightLeg);
+    root.scale.setScalar(0.78);
     root.position.set(4, 0, 12);
     scene.add(root);
 
