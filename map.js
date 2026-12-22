@@ -204,8 +204,13 @@ window.BRO.Map = {
     }
     // Load only the user's original modern-house GLB first, using the same
     // fetch -> fit -> add-to-scene flow as the decorated truck.
-    if (window.BRO.WorldModels) window.BRO.WorldModels.loadModernHouse(scene, 14, -12);
-    if (window.BRO.WorldModels) window.BRO.WorldModels.loadColorfulHouse(scene, -18, -12);
+    // Keep reliable visible fallback buildings in the world while the original
+    // Hugging Face GLBs download. Never leave the village empty if a host request fails.
+    [[-18,-12,1],[18,-12,2],[-26,42,3],[26,118,4],[-24,278,5],[25,370,6]].forEach(([x,z,seed]) => house(x,z,seed));
+    if (window.BRO.WorldModels) {
+      window.BRO.WorldModels.loadModernHouse(scene, 14, -12).catch(err => console.error("[ModernHouse] load failed:", err));
+      window.BRO.WorldModels.loadColorfulHouse(scene, -18, -12).catch(err => console.error("[ColorfulHouse] load failed:", err));
+    }
     for (let i=0;i<22;i++) {
       const side=i%2===0?-1:1, z=-500+Math.floor(i/2)*88+(i%3)*13;
       if(i%3===0) palm(side*43,z+12,0.75);
@@ -233,8 +238,8 @@ window.BRO.Map = {
       [-25,40,"হাইওয়ে হোটেল","#9b3f32"],[25,118,"মুদি ও জেনারেল স্টোর","#315c48"],
       [-24,278,"রহমান মোটরস ওয়ার্কশপ","#475569"],[25,370,"বাংলাদেশ ফুড কর্নার","#8b5b28"]
     ];
-    // The blocky procedural market stalls are disabled. Original imported building
-    // models are placed at these roadside locations by WorldModels.loadHouses().
+    // Keep market buildings visible as fallback until each imported GLB is confirmed loaded.
+    market.forEach((s,i) => shop(s[0],s[1],s[2],s[3],i));
 
     // Highway destination signs mounted on roadside posts, never embedded in the ground.
     function roadSign(x,z,top,bottom) {
