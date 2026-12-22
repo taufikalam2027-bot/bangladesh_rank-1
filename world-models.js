@@ -16,11 +16,24 @@ window.BRO.WorldModels = {
   },
 
   removeFallbackAt(scene, x, z) {
+    let removed = 0;
     scene.children.slice().forEach((child) => {
       if (!child.name || !child.name.startsWith("FallbackHouse_")) return;
-      const dx = child.position.x - x, dz = child.position.z - z;
-      if (Math.hypot(dx, dz) < 16) scene.remove(child);
+      // Fallback house meshes use world-space child positions while their
+      // parent Group stays at (0, 0, 0). Compare their saved spawn point,
+      // not the parent's transform.
+      const fallbackX = Number.isFinite(child.userData && child.userData.spawnX)
+        ? child.userData.spawnX : child.position.x;
+      const fallbackZ = Number.isFinite(child.userData && child.userData.spawnZ)
+        ? child.userData.spawnZ : child.position.z;
+      const dx = fallbackX - x;
+      const dz = fallbackZ - z;
+      if (Math.hypot(dx, dz) < 16) {
+        scene.remove(child);
+        removed++;
+      }
     });
+    return removed;
   },
 
   fit(root, targetSize, rotate = false) {
