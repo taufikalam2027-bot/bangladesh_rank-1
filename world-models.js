@@ -203,6 +203,47 @@ window.BRO.WorldModels = {
     }
   },
 
+  async loadApartmentHouse(scene, x = -40, z = -12) {
+    if (this.apartmentHouse && this.apartmentHouse.parent === scene) return this.apartmentHouse;
+    const url = (window.BRO.CONFIG || {}).apartmentModelUrl;
+    if (!url) { console.error("[ApartmentHouse] GLB URL missing."); return null; }
+    try {
+      const bytes = await window.BRO.VehicleModels.readModel(url);
+      const model = await window.BRO.VehicleModels.parse(bytes);
+      model.updateMatrixWorld(true);
+      let bounds = new THREE.Box3().setFromObject(model);
+      const size = bounds.getSize(new THREE.Vector3());
+      const horizontalSize = Math.max(size.x, size.z, 0.001);
+      model.scale.multiplyScalar(26 / horizontalSize);
+      model.updateMatrixWorld(true);
+      bounds = new THREE.Box3().setFromObject(model);
+      const center = bounds.getCenter(new THREE.Vector3());
+      model.position.set(-center.x, -bounds.min.y, -center.z);
+      model.traverse((node) => {
+        if (!node.isMesh) return;
+        node.castShadow = true;
+        node.receiveShadow = true;
+        if (node.material) {
+          const materials = Array.isArray(node.material) ? node.material : [node.material];
+          materials.forEach((material) => { material.side = THREE.DoubleSide; material.needsUpdate = true; });
+        }
+      });
+      const root = new THREE.Group();
+      root.name = "UserOriginalApartmentBuilding";
+      root.position.set(x, 0, z);
+      root.add(model);
+      scene.add(root);
+      this.apartmentHouse = root;
+      console.info("[ApartmentHouse] Original apartment GLB loaded.", {
+        position: root.position.toArray(), dimensions: size.toArray()
+      });
+      return root;
+    } catch (error) {
+      console.error("[ApartmentHouse] Original GLB failed.", error);
+      return null;
+    }
+  },
+
   async loadPolicePickup(vehicle) {
     if (!vehicle || !vehicle.mesh || this.policeLoaded) return;
     const url = window.BRO.CONFIG && window.BRO.CONFIG.policePickupModelUrl;
