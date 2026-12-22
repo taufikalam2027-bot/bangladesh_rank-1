@@ -13,6 +13,11 @@ window.BRO.CONFIG = {
   busHornUrl: "",
   // Existing Hanif bus model.
   hanifBusModelUrl: "https://drive.google.com/uc?export=download&id=1EJbzlGTQEyOqE-wH0gfa8ngSVoPWxxdo",
-  // Public Hugging Face GLB asset.
+  // Public Hugging Face GLB assets. Original geometry and textures are preserved.
+  apartmentModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/apartment%20building%203d%20model.glb",
+  colorfulHouseModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/colorful%20house%203d%20model.glb",
+  modernHouseModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/modern%20house%203d%20model.glb",
+  policePickupModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/police%20pickup%20truck%203d%20model.ok.glb",
+  // Existing decorated truck is already integrated.
   truckModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/decorated%20truck%203d%20model.glb"
 };
