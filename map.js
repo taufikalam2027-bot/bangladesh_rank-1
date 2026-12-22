@@ -231,7 +231,8 @@ window.BRO.Map = {
       [-25,40,"হাইওয়ে হোটেল","#9b3f32"],[25,118,"মুদি ও জেনারেল স্টোর","#315c48"],
       [-24,278,"রহমান মোটরস ওয়ার্কশপ","#475569"],[25,370,"বাংলাদেশ ফুড কর্নার","#8b5b28"]
     ];
-    market.forEach((s,i)=>shop(s[0],s[1],s[2],s[3],i));
+    // The blocky procedural market stalls are disabled. Original imported building
+    // models are placed at these roadside locations by WorldModels.loadHouses().
 
     // Highway destination signs mounted on roadside posts, never embedded in the ground.
     function roadSign(x,z,top,bottom) {
