@@ -6,13 +6,7 @@ window.BRO.VehicleModels = {
   async readModel(url) {
     const response = await fetch(url);
     if (!response.ok) throw new Error("Model request failed: " + response.status + " " + url);
-    let bytes = await response.arrayBuffer();
-    if (url.endsWith(".gz")) {
-      if (!("DecompressionStream" in window)) throw new Error("This browser cannot decompress .gz model files.");
-      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-      bytes = await new Response(stream).arrayBuffer();
-    }
-    return bytes;
+    return response.arrayBuffer();
   },
 
   parse(bytes) {
