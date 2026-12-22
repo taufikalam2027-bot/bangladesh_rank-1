@@ -15,6 +15,14 @@ window.BRO.WorldModels = {
     });
   },
 
+  removeFallbackAt(scene, x, z) {
+    scene.children.slice().forEach((child) => {
+      if (!child.name || !child.name.startsWith("FallbackHouse_")) return;
+      const dx = child.position.x - x, dz = child.position.z - z;
+      if (Math.hypot(dx, dz) < 16) scene.remove(child);
+    });
+  },
+
   fit(root, targetSize, rotate = false) {
     root.updateMatrixWorld(true);
     let bounds = new THREE.Box3().setFromObject(root);
@@ -77,6 +85,7 @@ window.BRO.WorldModels = {
       houseRoot.name = "UserOriginalModernHouse";
       houseRoot.position.set(x, 0, z);
       houseRoot.add(model);
+      this.removeFallbackAt(scene, x, z);
       scene.add(houseRoot);
       this.modernHouse = houseRoot;
       console.info("[ModernHouse] Original GLB loaded and added to scene.", {
@@ -124,6 +133,7 @@ window.BRO.WorldModels = {
       root.name = "UserOriginalColorfulHouse";
       root.position.set(x, 0, z);
       root.add(model);
+      this.removeFallbackAt(scene, x, z);
       scene.add(root);
       this.colorfulHouse = root;
       console.info("[ColorfulHouse] Original GLB loaded.", {position: root.position.toArray(), dimensions: size.toArray()});
@@ -232,6 +242,7 @@ window.BRO.WorldModels = {
       root.name = "UserOriginalApartmentBuilding";
       root.position.set(x, 0, z);
       root.add(model);
+      this.removeFallbackAt(scene, x, z);
       scene.add(root);
       this.apartmentHouse = root;
       console.info("[ApartmentHouse] Original apartment GLB loaded.", {
