@@ -23,6 +23,7 @@ window.BRO.VehicleModels = {
     const length = Math.max(size.z, size.x, 0.001);
     const scale = targetLength / length;
     root.scale.multiplyScalar(scale);
+    // The uploaded truck faces +Z; rotate its visual model so forward travel is -Z.\n    root.rotation.y += Math.PI;
     root.updateMatrixWorld(true);
     const fitted = new THREE.Box3().setFromObject(root);
     const center = fitted.getCenter(new THREE.Vector3());
@@ -31,11 +32,11 @@ window.BRO.VehicleModels = {
     root.position.z -= center.z;
     root.traverse((node) => {
       if (node.isMesh) {
-        node.castShadow = true;
-        node.receiveShadow = true;
+        node.castShadow = false;
+        node.receiveShadow = false;
         if (node.material) {
           const materials = Array.isArray(node.material) ? node.material : [node.material];
-          materials.forEach((material) => { material.side = THREE.DoubleSide; });
+          materials.forEach((material) => { material.side = THREE.FrontSide; material.needsUpdate = true; });
         }
       }
     });
