@@ -17,6 +17,7 @@
     superSpeed: false, superJump: false, isNight: false,
     busSpeed: 0, truckSpeed: 0,
     steeringInput: 0, truckSteeringInput: 0,
+    health: 100, isFallen: false, fallTimer: 0, lastDamageAt: -Infinity,
   };
   window.BRO.state = state;
   window.BRO.Cheats.init(state);
@@ -141,7 +142,44 @@
       }
     }
 
-    player.update(dt, moving && !driving, false);
+    // Pedestrian collision response: brief knockdown, small health loss, then regeneration.
+    if (!driving && !state.isFallen && window.BRO.Traffic1) {
+      const nearbyTraffic = [...window.BRO.Traffic1.vehicles, ...window.BRO.Traffic1.trucks];
+      const hit = nearbyTraffic.some(v => {
+        const dx = player.mesh.position.x - v.mesh.position.x;
+        const dz = player.mesh.position.z - v.mesh.position.z;
+        return Math.hypot(dx, dz) < (v.kind === "cng" ? 1.55 : 2.15);
+      });
+      if (hit && performance.now() - state.lastDamageAt > 1800) {
+        state.health = Math.max(0, state.health - 12);
+        state.isFallen = true;
+        state.fallTimer = 1.15;
+        state.lastDamageAt = performance.now();
+        player.mesh.rotation.z = 0.95;
+        player.mesh.position.y = 0.18;
+        velY = 0;
+        onGround = true;
+      }
+    }
+    if (state.isFallen) {
+      state.fallTimer -= dt;
+      if (state.fallTimer <= 0) {
+        state.isFallen = false;
+        player.mesh.rotation.z = 0;
+        player.mesh.position.y = 0;
+      }
+    } else if (performance.now() - state.lastDamageAt > 2200 && state.health < 100) {
+      state.health = Math.min(100, state.health + 7 * dt);
+    }
+    let healthHud = document.getElementById("bro-health-readout");
+    if (!healthHud) {
+      healthHud = document.createElement("div");
+      healthHud.id = "bro-health-readout";
+      healthHud.style.cssText = "position:fixed;right:20px;top:92px;z-index:12;padding:9px 13px;border-radius:9px;background:rgba(8,14,20,.76);border-left:3px solid #dc6262;color:#fff;font:600 14px Segoe UI,sans-serif;pointer-events:none";
+      document.body.appendChild(healthHud);
+    }
+    healthHud.textContent = "HEALTH • " + Math.round(state.health) + "%";
+    if (!state.isFallen) player.update(dt, moving && !driving, false);
 
     const camOffset = new THREE.Vector3(
       0,
