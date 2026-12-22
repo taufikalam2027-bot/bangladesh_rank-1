@@ -65,6 +65,12 @@ window.BRO.WorldModels = {
 
     // Replace the four placeholder houses beside the starting area.
     const startPositions = [
+      { x: -22, z: -24, type: "colorful" },
+      { x: 23, z: -54, type: "modern" },
+      { x: -25, z: 40, type: "colorful" },
+      { x: 25, z: 118, type: "modern" },
+      { x: -24, z: 278, type: "colorful" },
+      { x: 25, z: 370, type: "modern" },
       { x: -38, z: 35, type: "colorful" },
       { x: -48, z: 52, type: "modern" },
       { x: 36, z: -65, type: "colorful" },
