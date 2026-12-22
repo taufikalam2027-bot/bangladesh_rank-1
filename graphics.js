@@ -4,7 +4,7 @@ window.BRO.Graphics = {
   sun: null,
   hemi: null,
   init(scene, renderer) {
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = false;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
@@ -17,8 +17,8 @@ window.BRO.Graphics = {
 
     this.sun = new THREE.DirectionalLight(0xfff1d6, 1.25);
     this.sun.position.set(-75, 115, -35);
-    this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(3072, 3072);
+    this.sun.castShadow = false;
+    this.sun.shadow.mapSize.set(512, 512);
     this.sun.shadow.bias = -0.00012;
     this.sun.shadow.normalBias = 0.025;
     this.sun.shadow.camera.near = 10;
