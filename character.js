@@ -1,114 +1,160 @@
 window.BRO = window.BRO || {};
 
-window.BRO.Character = {
-  create(scene) {
-    const root = new THREE.Group();
-    const skin = new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.65 });
-    const shirt = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.75 });
-    const pant = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+(() => {
+  const MODEL_URL = "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/indian%20man%203d%20model.glb";
+  let sharedLoad = null;
+  let cachedGltf = null;
+  let loadError = null;
 
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.05, 0.48), shirt);
-    torso.position.y = 1.45;
-    torso.castShadow = true;
-
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.2, 12), skin);
-    neck.position.y = 2.05;
-
-    const headGroup = new THREE.Group();
-    headGroup.position.y = 2.38;
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.56, 0.52), skin);
-    head.castShadow = true;
-    const hair = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.2, 0.55), hairMat);
-    hair.position.y = 0.24;
-
-    const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const pupilMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
-    const eyeL = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.06), eyeWhiteMat);
-    eyeL.position.set(-0.11, 0.05, -0.265);
-    eyeL.rotation.y = Math.PI;
-    const eyeR = eyeL.clone();
-    eyeR.position.x = 0.11;
-
-    const pupilL = new THREE.Mesh(new THREE.CircleGeometry(0.025, 10), pupilMat);
-    pupilL.position.set(-0.11, 0.05, -0.268);
-    pupilL.rotation.y = Math.PI;
-    const pupilR = pupilL.clone();
-    pupilR.position.x = 0.11;
-
-    const lips = new THREE.Mesh(
-      new THREE.BoxGeometry(0.16, 0.045, 0.04),
-      new THREE.MeshStandardMaterial({ color: 0xb91c1c })
-    );
-    lips.position.set(0, -0.14, -0.26);
-
-    headGroup.add(head, hair, eyeL, eyeR, pupilL, pupilR, lips);
-
-    function makeArm(side) {
-      const armPivot = new THREE.Group();
-      armPivot.position.set(side * 0.56, 1.88, 0);
-      const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.35, 0.28), shirt);
-      sleeve.position.y = -0.15;
-      const foreArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.52, 0.22), skin);
-      foreArm.position.y = -0.55;
-      armPivot.add(sleeve, foreArm);
-
-      for (let f = 0; f < 5; f++) {
-        const finger = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.1, 0.03), skin);
-        finger.position.set(-0.07 + f * 0.035, -0.85, 0);
-        armPivot.add(finger);
+  // Start downloading during the intro/loading screen, not after gameplay begins.
+  function preload() {
+    if (cachedGltf) return Promise.resolve(cachedGltf);
+    if (sharedLoad) return sharedLoad;
+    sharedLoad = new Promise((resolve, reject) => {
+      if (!window.THREE || !THREE.GLTFLoader) {
+        reject(new Error("GLTFLoader is not available"));
+        return;
       }
-      return armPivot;
-    }
-    const leftArm = makeArm(-1);
-    const rightArm = makeArm(1);
-
-    function makeLeg(side) {
-      const legPivot = new THREE.Group();
-      legPivot.position.set(side * 0.22, 0.92, 0);
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.85, 0.34), pant);
-      leg.position.y = -0.42;
-      leg.castShadow = true;
-      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.48), skin);
-      foot.position.set(0, -0.86, -0.06);
-      legPivot.add(leg, foot);
-
-      for (let t = 0; t < 5; t++) {
-        const toe = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.07), skin);
-        toe.position.set(-0.1 + t * 0.05, -0.88, -0.32);
-        legPivot.add(toe);
-      }
-      return legPivot;
-    }
-    const leftLeg = makeLeg(-1);
-    const rightLeg = makeLeg(1);
-
-    root.add(torso, neck, headGroup, leftArm, rightArm, leftLeg, rightLeg);
-    root.scale.setScalar(0.78);
-    root.position.set(4, 0, 12);
-    scene.add(root);
-
-    let walkTime = 0;
-    return {
-      mesh: root,
-      update(dt, moving) {
-        const sweep = Math.sin(performance.now() * 0.002) * 0.02;
-        pupilL.position.x = -0.11 + sweep;
-        pupilR.position.x = 0.11 + sweep;
-
-        if (moving) {
-          walkTime += dt * 12;
-          leftLeg.rotation.x = Math.sin(walkTime) * 0.6;
-          rightLeg.rotation.x = -Math.sin(walkTime) * 0.6;
-          leftArm.rotation.x = -Math.sin(walkTime) * 0.5;
-          rightArm.rotation.x = Math.sin(walkTime) * 0.5;
-        } else {
-          leftLeg.rotation.x *= 0.85;
-          rightLeg.rotation.x *= 0.85;
-          leftArm.rotation.x *= 0.85;
-          rightArm.rotation.x *= 0.85;
+      const loader = new THREE.GLTFLoader();
+      loader.setCrossOrigin("anonymous");
+      loader.load(
+        MODEL_URL,
+        (gltf) => {
+          cachedGltf = gltf;
+          resolve(gltf);
+        },
+        undefined,
+        (error) => {
+          loadError = error;
+          sharedLoad = null;
+          reject(error);
         }
-      }
-    };
+      );
+    });
+    return sharedLoad;
   }
-};
+
+  window.BRO.characterReady = preload().catch((error) => {
+    console.error("[Player] Indian Man model preload failed:", error);
+    return null;
+  });
+
+  window.BRO.Character = {
+    create(scene) {
+      const root = new THREE.Group();
+      root.name = "PlayerCharacter";
+      root.position.set(4, 0, 12);
+      scene.add(root);
+
+      // Lightweight fallback keeps the player visible if the remote asset fails.
+      const fallback = new THREE.Group();
+      fallback.name = "PlayerFallback";
+      const skin = new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.72 });
+      const shirt = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.82 });
+      const pants = new THREE.MeshStandardMaterial({ color: 0x26364a, roughness: 0.9 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x171717, roughness: 0.9 });
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.95, 0.4), shirt);
+      torso.position.y = 1.35;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 10), skin);
+      head.position.y = 2.05;
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.255, 12, 7, 0, Math.PI * 2, 0, Math.PI * 0.48), dark);
+      hair.position.y = 2.12;
+      const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.78, 0.28), pants);
+      leftLeg.position.set(-0.19, 0.48, 0);
+      const rightLeg = leftLeg.clone();
+      rightLeg.position.x = 0.19;
+      const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.78, 0.22), shirt);
+      leftArm.position.set(-0.48, 1.35, 0);
+      const rightArm = leftArm.clone();
+      rightArm.position.x = 0.48;
+      fallback.add(torso, head, hair, leftLeg, rightLeg, leftArm, rightArm);
+      fallback.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      root.add(fallback);
+
+      let mixer = null;
+      let imported = null;
+      let walkAction = null;
+      let idleAction = null;
+      let walkTime = 0;
+
+      function installModel(gltf) {
+        if (!gltf || imported) return;
+        const model = gltf.scene;
+        model.name = "IndianManGLB";
+        model.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+            if (obj.material) {
+              const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+              materials.forEach(material => {
+                material.metalness = Math.min(material.metalness || 0, 0.18);
+                material.needsUpdate = true;
+              });
+            }
+          }
+        });
+
+        // Normalize to a human-sized height while preserving the source model proportions.
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = new THREE.Vector3();
+        bounds.getSize(size);
+        const height = Math.max(size.y, 0.001);
+        model.scale.setScalar(1.78 / height);
+        const normalizedBounds = new THREE.Box3().setFromObject(model);
+        const center = new THREE.Vector3();
+        normalizedBounds.getCenter(center);
+        model.position.x -= center.x;
+        model.position.z -= center.z;
+        model.position.y -= normalizedBounds.min.y;
+
+        // Keep the existing player root and controls; swap only the visual character.
+        root.remove(fallback);
+        root.add(model);
+        imported = model;
+
+        if (gltf.animations && gltf.animations.length) {
+          mixer = new THREE.AnimationMixer(model);
+          const clips = gltf.animations;
+          const walkClip = clips.find(c => /walk|run|move/i.test(c.name)) || clips[0];
+          const idleClip = clips.find(c => /idle|stand|wait/i.test(c.name));
+          if (walkClip) {
+            walkAction = mixer.clipAction(walkClip);
+            walkAction.enabled = true;
+            walkAction.setEffectiveWeight(0);
+            walkAction.play();
+          }
+          if (idleClip && idleClip !== walkClip) {
+            idleAction = mixer.clipAction(idleClip);
+            idleAction.enabled = true;
+            idleAction.setEffectiveWeight(1);
+            idleAction.play();
+          }
+        }
+        console.info("[Player] Indian Man GLB is ready.");
+      }
+
+      // Reuse the preload promise: no second network request and no late start-up fetch.
+      window.BRO.characterReady.then(installModel).catch((error) => {
+        console.error("[Player] Keeping fallback character:", error || loadError);
+      });
+
+      return {
+        mesh: root,
+        update(dt, moving) {
+          if (mixer) {
+            if (walkAction) walkAction.setEffectiveWeight(moving ? 1 : 0);
+            if (idleAction) idleAction.setEffectiveWeight(moving ? 0 : 1);
+            mixer.update(dt);
+          } else {
+            walkTime += dt * 9;
+            fallback.children[3].rotation.x = moving ? Math.sin(walkTime) * 0.55 : fallback.children[3].rotation.x * 0.82;
+            fallback.children[4].rotation.x = moving ? -Math.sin(walkTime) * 0.55 : fallback.children[4].rotation.x * 0.82;
+            fallback.children[5].rotation.x = moving ? -Math.sin(walkTime) * 0.35 : fallback.children[5].rotation.x * 0.82;
+            fallback.children[6].rotation.x = moving ? Math.sin(walkTime) * 0.35 : fallback.children[6].rotation.x * 0.82;
+          }
+        }
+      };
+    }
+  };
+})();
