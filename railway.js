@@ -200,9 +200,22 @@ window.BRO.Railway = (() => {
 
   async function loadTrain() {
     if (trainConsist || !scene || !window.BRO.TrainEngine || !window.BRO.TrainCarriages) return;
-    const [engine, carriages] = await Promise.all([
+    const carriageModules = [
+      window.BRO.TrainCarriage01.load(),
+      window.BRO.TrainCarriage02.load(),
+      window.BRO.TrainCarriage03.load(),
+      window.BRO.TrainCarriage04.load(),
+      window.BRO.TrainCarriage05.load(),
+      window.BRO.TrainCarriage06.load(),
+      window.BRO.TrainCarriage07.load(),
+      window.BRO.TrainCarriage08.load(),
+      window.BRO.TrainCarriage09.load(),
+      window.BRO.TrainCarriage10.load(),
+      window.BRO.TrainCarriage11.load()
+    ];
+    const [engine, ...carriages] = await Promise.all([
       window.BRO.TrainEngine.load(),
-      window.BRO.TrainCarriages.load()
+      ...carriageModules
     ]);
 
     const consist = new THREE.Group();
@@ -226,7 +239,7 @@ window.BRO.Railway = (() => {
     trainHeadX = TRACK.startX - 150;
     consist.position.set(trainHeadX, 0, TRACK.centerZ);
     scene.add(consist);
-    console.info("[Railway] Diesel locomotive and 11 individual carriage objects loaded.");
+    console.info("[Railway] Separate diesel engine and 11 individual carriage files loaded.");
   }
 
   function updateTrain(dt) {
