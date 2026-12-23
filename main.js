@@ -196,8 +196,9 @@
       moving = Math.abs(state[speedKey]) > 0.15;
 
       // The imported truck is a combined mesh; wheel animation needs separate wheel parts.
-      if (!isTruck && vehicle.wheels) {
-        vehicle.wheels.forEach((w) => (w.rotation.x -= state[speedKey] * dt / 0.55));
+      if (!isTruck) {
+        const rollingWheels = [...(vehicle.wheels || []), ...(vehicle.importedWheels || [])];
+        rollingWheels.forEach((wheel) => { wheel.rotation.x -= state[speedKey] * dt / 0.55; });
       }
     } else if (!state.isFallen) {
       const walkSpeed = (keys["shift"] ? 10.0 : 6.0) * mult;
@@ -210,7 +211,7 @@
       if (onGround && moving) {
         const dx = player.mesh.position.x - oldX;
         const dz = player.mesh.position.z - oldZ;
-        if (movementBlocked(player.mesh.position, dx, dz)) {
+        if (movementBlocked(new THREE.Vector3(oldX, player.mesh.position.y, oldZ), dx, dz)) {
           player.mesh.position.x = oldX;
           player.mesh.position.z = oldZ;
           moving = false;
