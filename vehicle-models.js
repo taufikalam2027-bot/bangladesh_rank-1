@@ -18,6 +18,10 @@ window.BRO.VehicleModels = {
     return this.modelBytes.get(url);
   },
 
+  releaseModel(url) {
+    if (url) this.modelBytes.delete(url);
+  },
+
   parse(bytes) {
     return new Promise((resolve, reject) => {
       if (!THREE.GLTFLoader) return reject(new Error("GLTFLoader is not available."));
@@ -56,7 +60,9 @@ window.BRO.VehicleModels = {
     if (!busObj || !window.BRO.CONFIG.hanifBusModelUrl) return;
     try {
       const bytes = await this.readModel(window.BRO.CONFIG.hanifBusModelUrl);
-      const model = this.fitModel(await this.parse(bytes), 11.5);
+      const parsed = await this.parse(bytes);
+      this.releaseModel(window.BRO.CONFIG.hanifBusModelUrl);
+      const model = this.fitModel(parsed, 11.5);
       busObj.mesh.children.forEach((child) => {
         child.visible = child === busObj.headLightL || child === busObj.headLightL.target;
       });
@@ -73,7 +79,9 @@ window.BRO.VehicleModels = {
     if (!window.BRO.CONFIG.truckModelUrl) return null;
     try {
       const bytes = await this.readModel(window.BRO.CONFIG.truckModelUrl);
-      const model = this.fitModel(await this.parse(bytes), 10.5);
+      const parsed = await this.parse(bytes);
+      this.releaseModel(window.BRO.CONFIG.truckModelUrl);
+      const model = this.fitModel(parsed, 10.5);
       const vehicle = new THREE.Group();
       vehicle.add(model);
       vehicle.position.set(x, 0, z);
