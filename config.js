@@ -12,10 +12,15 @@ window.BRO.CONFIG = {
   // Add a properly licensed bus horn recording later.
   busHornUrl: "",
   // Existing Hanif bus model.
-  hanifBusModelUrl: "https://drive.google.com/uc?export=download&id=1EJbzlGTQEyOqE-wH0gfa8ngSVoPWxxdo",
+  hanifBusModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/hanif%20bus%203d%20model.glb",
+  trainEngineModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/diesel%20locomotive%203d%20model.glb",
+  trainCarriageModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/train%20carriage%203d%20model.glb",
+  familyEntertainmentModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/family%20entartaintment.glb",
+  zanZaminModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/zan%20zamin.glb",
+  rumiKarimModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/rumi%20karim.glb",
+  omarOnFireModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/omar%20on%20fire.glb",
   // Public Hugging Face GLB assets. Original geometry and textures are preserved.
-  // Same-origin Vercel proxy for the first staged apartment test asset.
-  apartmentModelUrl: "/api/apartment-building",
+  apartmentModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/apartment%20building%203d%20model.glb",
   colorfulHouseModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/colorful%20house%203d%20model.glb",
   modernHouseModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/modern%20house%203d%20model.glb",
   policePickupModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/police%20pickup%20truck%203d%20model.ok.glb",
