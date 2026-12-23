@@ -28,6 +28,10 @@
     window.BRO.VehicleModels.loadTruck(scene, 18, -26).then((truckMesh) => {
       if (truckMesh) {
         state.truck = { mesh: truckMesh, wheels: [], steering: null };
+        const suppliedTruckModel = truckMesh.children[0] || truckMesh;
+        if (window.BRO.WorldModels && window.BRO.Traffic1) {
+          window.BRO.WorldModels.replaceTrafficCargo(window.BRO.Traffic1.trucks, suppliedTruckModel);
+        }
         console.info("Truck is ready. Walk near it and press F to drive.");
       }
     });
