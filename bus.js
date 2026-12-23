@@ -17,6 +17,18 @@ window.BRO.Bus = {
       steering: null,
       wheels: [],
       importedWheels: [],
+      importedDoors: [],
+      importedWipers: [],
+      doorOpen: false,
+      toggleDoor() {
+        if (!this.importedDoors || !this.importedDoors.length) return false;
+        this.doorOpen = !this.doorOpen;
+        this.importedDoors.forEach((door) => {
+          if (door.userData.busDoorClosedY === undefined) door.userData.busDoorClosedY = door.rotation.y;
+          door.rotation.y = door.userData.busDoorClosedY + (this.doorOpen ? Math.PI / 2 : 0);
+        });
+        return true;
+      },
       headLightL,
       lightsOn: true,
       toggleLights() {
