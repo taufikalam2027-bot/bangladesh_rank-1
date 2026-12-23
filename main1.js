@@ -6,6 +6,7 @@ window.addEventListener("load", () => {
   window.BRO.Graphics1.initRain(state.scene);
   window.BRO.Map2.buildWorldExpansion(state.scene);
   window.BRO.Traffic1.init(state.scene);
+  if (window.BRO.PedestrianNPCs) window.BRO.PedestrianNPCs.init(state.scene);
   if (window.BRO.WorldModels) {
     if (state.truck && state.truck.mesh) {
       const suppliedTruckModel = state.truck.mesh.children[0] || state.truck.mesh;
@@ -38,6 +39,7 @@ window.addEventListener("load", () => {
     accumulator = 0;
 
     window.BRO.Traffic1.update(state, dt);
+    if (window.BRO.PedestrianNPCs) window.BRO.PedestrianNPCs.update(dt);
     const active = state.inBus ? state.activeBus.mesh :
       state.inTruck && state.truck ? state.truck.mesh : state.player.mesh;
     window.BRO.Graphics1.updateRain(active.position);
