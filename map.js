@@ -14,19 +14,26 @@ window.BRO.Map = {
     };
 
     // Bangladesh roadside landscape: layered soil, crop fields and wetland edges.
-    add(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ map: window.BRO.Textures.soilTexture(), roughness: 1 }), 0, -0.12, 0).rotation.x = -Math.PI / 2;
+    const baseGround = add(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ map: window.BRO.Textures.soilTexture(), roughness: 1 }), 0, -0.12, 0);
+    baseGround.rotation.x = -Math.PI / 2;
+    baseGround.userData.walkable = true;
     const fieldMat = [mat(0x557b3c), mat(0x66884a), mat(0x7b8c45), mat(0x496b36)];
     for (let i = 0; i < 28; i++) {
       const x = (i % 7 - 3) * 42 + (i % 2) * 7;
       const z = (Math.floor(i / 7) - 1.5) * 150 - 20;
       const field = add(new THREE.PlaneGeometry(34, 125), fieldMat[i % fieldMat.length], x, -0.045, z);
       field.rotation.x = -Math.PI / 2;
+      field.userData.walkable = true;
     }
 
     // Main two-way highway, shoulders, edge lines and broken centre markings.
-    add(new THREE.PlaneGeometry(22, 1200), mat(0x777875, 0.96), 0, 0.005, 0).rotation.x = -Math.PI / 2;
+    const roadShoulder = add(new THREE.PlaneGeometry(22, 1200), mat(0x777875, 0.96), 0, 0.005, 0);
+    roadShoulder.rotation.x = -Math.PI / 2;
+    roadShoulder.userData.walkable = true;
     const asphaltTex = window.BRO.Textures.asphaltTexture();
-    add(new THREE.PlaneGeometry(18, 1200), new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.96 }), 0, 0.018, 0).rotation.x = -Math.PI / 2;
+    const asphalt = add(new THREE.PlaneGeometry(18, 1200), new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.96 }), 0, 0.018, 0);
+    asphalt.rotation.x = -Math.PI / 2;
+    asphalt.userData.walkable = true;
     const lineMat = mat(0xe8e5d8, 0.7, { emissive: 0x151515 });
     const yellowMat = mat(0xe5b83d, 0.7);
     [-8.35, 8.35].forEach(x => add(new THREE.PlaneGeometry(0.18, 1200), lineMat, x, 0.032, 0).rotation.x = -Math.PI / 2);
@@ -54,6 +61,7 @@ window.BRO.Map = {
       const slope = (bridgeY(z + 0.15) - bridgeY(z - 0.15)) / 0.3;
       const slab = add(new THREE.BoxGeometry(19.5, 0.48, segmentLength + 0.045), deckMat, 0, bridgeY(z), z);
       slab.rotation.x = -Math.atan(slope);
+      slab.userData.walkable = true;
       // Continuous yellow edge strips make the bridge deck easy to distinguish.
       [-8.95, 8.95].forEach(x => {
         const stripe = add(new THREE.BoxGeometry(0.16, 0.035, segmentLength + 0.04), accentMat, x, bridgeY(z) + 0.25, z);
