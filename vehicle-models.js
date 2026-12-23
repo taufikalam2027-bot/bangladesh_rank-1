@@ -71,6 +71,27 @@ window.BRO.VehicleModels = {
       busObj.mesh.children.forEach((child) => {
         child.visible = child === busObj.headLightL || child === busObj.headLightL.target;
       });
+      busObj.importedWheels = [];
+      busObj.importedDoors = [];
+      busObj.importedWipers = [];
+      model.traverse((node) => {
+        const name = node.name || "";
+        if (/wheel|tyre|tire/i.test(name)) busObj.importedWheels.push(node);
+        if (/(door|door_pivot|hinge)/i.test(name)) {
+          let parentHasDoor = false;
+          for (let parent = node.parent; parent && parent !== model; parent = parent.parent) {
+            if (/(door|door_pivot|hinge)/i.test(parent.name || "")) {
+              parentHasDoor = true;
+              break;
+            }
+          }
+          if (!parentHasDoor) {
+            node.userData.busDoorClosedY = node.rotation.y;
+            busObj.importedDoors.push(node);
+          }
+        }
+        if (/wiper/i.test(name)) busObj.importedWipers.push(node);
+      });
       busObj.mesh.add(model);
       busObj.importedModel = model;
       this.loaded.bus = true;
