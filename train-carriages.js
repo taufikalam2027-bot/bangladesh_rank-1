@@ -1,27 +1,42 @@
 window.BRO = window.BRO || {};
 
-window.BRO.TrainCarriages = {
-  count: 11,
+window.BRO.TrainCarriages = (() => {
+  let prototypePromise = null;
+  let prototypeModel = null;
+  const count = 11;
 
-  async load() {
-    const config = window.BRO.CONFIG || {};
-    const prototype = await window.BRO.TrainModelUtils.prototype(
-      config.trainCarriageModelUrl,
-      "TrainCarriage",
-      8.2
-    );
-
-    // One remote GLB request, eleven independent scene objects. Geometry and
-    // materials are shared to avoid eleven downloads and unnecessary GPU memory.
-    const cars = [];
-    for (let index = 0; index < this.count; index++) {
-      const car = window.BRO.TrainModelUtils.clonePart(
-        prototype,
-        "TrainCarriage_" + String(index + 1).padStart(2, "0")
-      );
-      car.userData.carriageNumber = index + 1;
-      cars.push(car);
+  async function ensurePrototype() {
+    if (prototypeModel) return prototypeModel;
+    if (!prototypePromise) {
+      const config = window.BRO.CONFIG || {};
+      prototypePromise = window.BRO.TrainModelUtils.prototype(
+        config.trainCarriageModelUrl,
+        "TrainCarriage",
+        8.2
+      ).then((model) => {
+        prototypeModel = model;
+        return model;
+      }).catch((error) => {
+        prototypePromise = null;
+        throw error;
+      });
     }
-    return cars;
+    return prototypePromise;
   }
-};
+
+  async function create(index) {
+    const prototype = await ensurePrototype();
+    return window.BRO.TrainModelUtils.clonePart(
+      prototype,
+      "TrainCarriage_" + String(index).padStart(2, "0")
+    );
+  }
+
+  async function load() {
+    const carriages = [];
+    for (let index = 1; index <= count; index++) carriages.push(await create(index));
+    return carriages;
+  }
+
+  return { count, create, load };
+})();
