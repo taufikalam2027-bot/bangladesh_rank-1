@@ -5,7 +5,9 @@ window.BRO.WorldModels = {
 
   async fetchScene(url) {
     const bytes = await window.BRO.VehicleModels.readModel(url);
-    return window.BRO.VehicleModels.parse(bytes);
+    const scene = await window.BRO.VehicleModels.parse(bytes);
+    window.BRO.VehicleModels.releaseModel(url);
+    return scene;
   },
 
   fit(root, targetSize, rotate = false) {
@@ -40,10 +42,9 @@ window.BRO.WorldModels = {
     if (!url) return;
     try {
       const model = this.fit(await this.fetchScene(url), 5.1, true);
-      // Keep the existing rotating wheels and emergency lightbar; replace only the body.
-      vehicle.mesh.children.forEach((child) => {
-        child.visible = child === vehicle.lightBar || vehicle.wheels.includes(child);
-      });
+      // The supplied Police Pickup GLB is the complete vehicle; hide every
+      // procedural shell part rather than layering two vehicles together.
+      vehicle.mesh.children.forEach((child) => { child.visible = false; });
       vehicle.mesh.add(model);
       vehicle.importedModel = model;
       this.policeLoaded = true;
