@@ -8,6 +8,7 @@ window.BRO.HouseModelUtils = {
     try {
       const bytes = await window.BRO.VehicleModels.readModel(url);
       const model = await window.BRO.VehicleModels.parse(bytes);
+      window.BRO.VehicleModels.releaseModel(url);
       model.updateMatrixWorld(true);
       let bounds = new THREE.Box3().setFromObject(model);
       const size = bounds.getSize(new THREE.Vector3());
@@ -39,16 +40,6 @@ window.BRO.HouseModelUtils = {
       root.position.set(x, 0, z);
       root.rotation.y = yaw;
       root.add(model);
-
-      // Remove only the procedural fallback house nearest to this GLB.
-      scene.children.slice().forEach((child) => {
-        if (!child.name || !child.name.startsWith("FallbackHouse_")) return;
-        const fallbackX = Number.isFinite(child.userData && child.userData.spawnX)
-          ? child.userData.spawnX : child.position.x;
-        const fallbackZ = Number.isFinite(child.userData && child.userData.spawnZ)
-          ? child.userData.spawnZ : child.position.z;
-        if (Math.hypot(fallbackX - x, fallbackZ - z) < 16) scene.remove(child);
-      });
 
       scene.add(root);
       console.info("[" + logLabel + "] Original GLB loaded.", {
