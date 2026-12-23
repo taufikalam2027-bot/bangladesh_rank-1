@@ -8,9 +8,9 @@ window.BRO.PedestrianNPCs = (() => {
   async function loadWalker(url, name, x, z, direction) {
     try {
       const bytes = await window.BRO.VehicleModels.readModel(url);
-      const gltf = await window.BRO.VehicleModels.parse(bytes);
+      const gltf = await window.BRO.VehicleModels.parseAsset(bytes);
       window.BRO.VehicleModels.releaseModel(url);
-      const model = gltf;
+      const model = gltf.scene;
       model.name = name + "_GLB";
       model.updateMatrixWorld(true);
       const bounds = new THREE.Box3().setFromObject(model);
