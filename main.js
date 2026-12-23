@@ -171,7 +171,7 @@
       if (keys["a"] || keys["arrowleft"]) target.rotation.y += 1.8 * dt;
       if (keys["d"] || keys["arrowright"]) target.rotation.y -= 1.8 * dt;
       if (onGround && moving) {
-        const nextY = sampleGround(player.mesh.position.x, player.mesh.position.z, groundY);
+        const nextY = sampleGround(player.mesh.position.x, player.mesh.position.z, groundY, MAX_STEP_UP, 8);
         if (nextY === null || nextY - groundY > MAX_STEP_UP) {
           player.mesh.position.x = oldX;
           player.mesh.position.z = oldZ;
@@ -188,7 +188,7 @@
     if (!driving && !onGround) {
       player.mesh.position.y += velY * dt * 60;
       velY -= 0.009 * dt * 60;
-      const landingY = sampleGround(player.mesh.position.x, player.mesh.position.z, player.mesh.position.y + 0.2);
+      const landingY = sampleGround(player.mesh.position.x, player.mesh.position.z, player.mesh.position.y, 0.2, 55);
       if (landingY !== null && velY <= 0 && player.mesh.position.y <= landingY) {
         groundY = landingY;
         player.mesh.position.y = groundY;
