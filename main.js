@@ -82,6 +82,7 @@
 
   const clock = new THREE.Clock();
   let lastHudUpdate = 0;
+  let lastSpeedHudUpdate = 0;
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
@@ -211,9 +212,9 @@
         document.body.appendChild(speedReadout);
       }
       const speed = isAnyTruck ? state.truckSpeed : state.busSpeed;
-      if (hudNow - lastHudUpdate > 150) {
+      if (hudNow - lastSpeedHudUpdate > 150) {
         speedReadout.textContent = (isAnyTruck ? "TRUCK • " : "BUS • ") + Math.round(Math.abs(speed) * 3.6) + " km/h";
-        lastHudUpdate = hudNow;
+        lastSpeedHudUpdate = hudNow;
       }
     } else {
       const speedReadout = document.getElementById("bro-speed-readout");
