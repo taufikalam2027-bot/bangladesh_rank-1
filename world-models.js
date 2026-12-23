@@ -226,7 +226,7 @@ window.BRO.WorldModels = {
     }
   },
 
-  async loadApartmentHouse(scene, x = -40, z = -12) {
+  async loadApartmentHouse(scene, x = -25, z = -48) {
     if (this.apartmentHouse && this.apartmentHouse.parent === scene) return this.apartmentHouse;
     const url = (window.BRO.CONFIG || {}).apartmentModelUrl;
     if (!url) { console.error("[ApartmentHouse] GLB URL missing."); return null; }
@@ -237,7 +237,8 @@ window.BRO.WorldModels = {
       let bounds = new THREE.Box3().setFromObject(model);
       const size = bounds.getSize(new THREE.Vector3());
       const horizontalSize = Math.max(size.x, size.z, 0.001);
-      model.scale.multiplyScalar(26 / horizontalSize);
+      // Keep the first test building compact enough to sit beside the road.
+      model.scale.multiplyScalar(20 / horizontalSize);
       model.updateMatrixWorld(true);
       bounds = new THREE.Box3().setFromObject(model);
       const center = bounds.getCenter(new THREE.Vector3());
@@ -259,7 +260,13 @@ window.BRO.WorldModels = {
       scene.add(root);
       this.apartmentHouse = root;
       console.info("[ApartmentHouse] Original apartment GLB loaded.", {
-        position: root.position.toArray(), dimensions: size.toArray()
+        position: root.position.toArray(),
+        dimensions: size.toArray(),
+        meshCount: (() => {
+          let count = 0;
+          model.traverse((node) => { if (node.isMesh) count++; });
+          return count;
+        })()
       });
       return root;
     } catch (error) {
