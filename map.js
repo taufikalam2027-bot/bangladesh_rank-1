@@ -211,20 +211,27 @@ window.BRO.Map = {
     // Procedural village houses remain as fallbacks. Imported house GLBs are
     // loaded by their dedicated files; only the apartment is enabled for this test.
     [[-18,-12,1],[18,-12,2],[-26,42,3],[26,118,4],[-24,278,5],[25,370,6],[-16,-28,7]].forEach(([x,z,seed]) => house(x,z,seed));
-    // Load the two imported buildings sequentially to avoid competing large downloads.
-    const loadApartment = window.BRO.ApartmentBuilding
-      ? window.BRO.ApartmentBuilding.load(scene, -16, -28)
-      : Promise.resolve(null);
-    loadApartment
-      .then((model) => {
-        if (model) console.info("[HouseTest] Apartment building loaded.");
-        if (!window.BRO.ColorfulHouse) return null;
-        return window.BRO.ColorfulHouse.load(scene, 18, -12);
-      })
-      .then((model) => {
-        if (model) console.info("[HouseTest] Colorful house loaded.");
-      })
-      .catch((err) => console.error("[HouseTest] Imported house loading failed:", err));
+    // Start independent GLB downloads together; keep the procedural scene responsive.
+    const importedHouseLoads = [
+      window.BRO.ApartmentBuilding
+        ? window.BRO.ApartmentBuilding.load(scene, -16, -28)
+        : Promise.resolve(null),
+      window.BRO.ColorfulHouse
+        ? window.BRO.ColorfulHouse.load(scene, 18, -12)
+        : Promise.resolve(null)
+    ];
+    Promise.allSettled(importedHouseLoads).then((results) => {
+      if (results[0].status === "fulfilled" && results[0].value) {
+        console.info("[HouseTest] Apartment building loaded.");
+      } else if (results[0].status === "rejected") {
+        console.error("[HouseTest] Apartment building loading failed:", results[0].reason);
+      }
+      if (results[1].status === "fulfilled" && results[1].value) {
+        console.info("[HouseTest] Colorful house loaded.");
+      } else if (results[1].status === "rejected") {
+        console.error("[HouseTest] Colorful house loading failed:", results[1].reason);
+      }
+    });
     for (let i=0;i<22;i++) {
       const side=i%2===0?-1:1, z=-500+Math.floor(i/2)*88+(i%3)*13;
       if(i%3===0) palm(side*43,z+12,0.75);
