@@ -177,62 +177,20 @@ window.BRO.Map = {
     }
     bambooCluster(-49,-80);bambooCluster(48,185);bambooCluster(-52,360);
 
-    // Rural Bangladesh homesteads: varied tin roofs, plaster walls and verandas.
-    const wallMats = [mat(0xc8b99a), mat(0xb7b4a4), mat(0xd2c7ad), mat(0x9fae9a)];
-    const roofMats = [mat(0x65747b,0.65), mat(0x8b5140,0.75), mat(0x59666a,0.65)];
-    function house(x,z,seed) {
-      const g = new THREE.Group();
-      g.name = "FallbackHouse_" + seed;
-      // Meshes in this legacy fallback are positioned with world coordinates,
-      // so store the actual spawn point separately for reliable replacement.
-      g.userData.spawnX = x;
-      g.userData.spawnZ = z;
-      scene.add(g);
-      const w = 5.5 + (seed%3)*1.2, h = 3.1 + (seed%2)*0.4, d = 5.2 + (seed%4)*0.5;
-      add(new THREE.BoxGeometry(w,h,d), wallMats[seed%wallMats.length], x,h/2,z,g);
-      const roofL = add(new THREE.BoxGeometry(w*0.59,0.14,d+0.7), roofMats[seed%roofMats.length], x-w*0.245,h+0.52,z,g);
-      const roofR = add(new THREE.BoxGeometry(w*0.59,0.14,d+0.7), roofMats[seed%roofMats.length], x+w*0.245,h+0.52,z,g);
-      roofL.rotation.z = -0.34; roofR.rotation.z = 0.34;
-      // Corrugated galvanized-tin ribs.
-      for (let r = -3; r <= 3; r++) {
-        const dx = r * w * 0.075;
-        const ribL = add(new THREE.BoxGeometry(0.045,0.055,d+0.48),mat(0x9aa3a3,0.48,{metalness:0.38}),x-w*0.245+dx,h+0.55+Math.abs(dx)*0.35,z,g);
-        ribL.rotation.z = -0.34;
-        const ribR = add(new THREE.BoxGeometry(0.045,0.055,d+0.48),mat(0x8b9698,0.48,{metalness:0.38}),x+w*0.245+dx,h+0.55+Math.abs(dx)*0.35,z,g);
-        ribR.rotation.z = 0.34;
-      }
-      add(new THREE.BoxGeometry(1.1,2.1,0.12), mat(0x574537), x,h/2-0.5,z-d/2-0.07,g);
-      add(new THREE.BoxGeometry(1.15,0.95,0.14), mat(0x577b83,0.35,{metalness:0.12}), x-w*0.27,h*0.67,z-d/2-0.09,g);
-      // Window frame, centre divider, sill and raised entrance step.
-      const wx=x-w*0.27, wy=h*0.67, wz=z-d/2-0.18, frameMat=mat(0x5a4938);
-      add(new THREE.BoxGeometry(1.34,0.10,0.10),frameMat,wx,wy+0.53,wz,g);
-      add(new THREE.BoxGeometry(1.34,0.10,0.10),frameMat,wx,wy-0.53,wz,g);
-      add(new THREE.BoxGeometry(0.10,1.05,0.10),frameMat,wx-0.62,wy,wz,g);
-      add(new THREE.BoxGeometry(0.10,1.05,0.10),frameMat,wx+0.62,wy,wz,g);
-      add(new THREE.BoxGeometry(0.07,0.95,0.08),frameMat,wx,wy,wz-0.015,g);
-      add(new THREE.BoxGeometry(1.5,0.12,0.35),mat(0x8b806d),wx,wy-0.58,wz,g);
-      add(new THREE.BoxGeometry(1.35,0.12,0.55),mat(0x8b8065),x,0.18,z-d/2-0.35,g);
-      add(new THREE.BoxGeometry(w+1.2,0.18,d+1.1), mat(0x796e5b), x,0.1,z,g);
-      // Small veranda posts.
-      [-w*0.32,w*0.32].forEach(dx=>add(new THREE.CylinderGeometry(0.07,0.07,2.3,7),mat(0xe0d5bd),x+dx,1.25,z-d/2-0.65,g));
-    }
-    // Procedural village houses remain as fallbacks until their matching GLBs load.
-    [[-18,-12,1],[18,-12,2],[-26,42,3],[26,118,4],[-24,278,5],[25,370,6],[-16,-28,7],[28,205,8]].forEach(([x,z,seed]) => house(x,z,seed));
-    // Load all three supplied house models concurrently; the fallback world stays playable.
+    // Only user-supplied building GLBs are used; procedural house shells are removed.
     const importedHouseLoads = [
       ["ApartmentBuilding", window.BRO.ApartmentBuilding && window.BRO.ApartmentBuilding.load(scene, -16, -28)],
       ["ColorfulHouse", window.BRO.ColorfulHouse && window.BRO.ColorfulHouse.load(scene, 18, -12)],
-      ["ModernHouse", window.BRO.ModernHouse && window.BRO.ModernHouse.load(scene, 28, 205)]
+      ["ModernHouse", window.BRO.ModernHouse && window.BRO.ModernHouse.load(scene, 28, 205)],
+      ["FamilyEntertainment", window.BRO.FamilyEntertainment && window.BRO.FamilyEntertainment.load(scene, 28, 370)]
     ];
     Promise.allSettled(importedHouseLoads.map(([, load]) => load || Promise.resolve(null))).then((results) => {
       results.forEach((result, index) => {
         const label = importedHouseLoads[index][0];
         if (result.status === "fulfilled" && result.value) {
-          console.info("[" + label + "] Original GLB loaded.");
-        } else if (result.status === "rejected") {
-          console.error("[" + label + "] GLB loading failed:", result.reason);
+          console.info("[" + label + "] User GLB loaded.");
         } else {
-          console.warn("[" + label + "] GLB was not loaded; fallback remains visible.");
+          console.error("[" + label + "] User GLB unavailable; no procedural replacement will be created.", result.reason || "");
         }
       });
     });
@@ -240,31 +198,6 @@ window.BRO.Map = {
       const side=i%2===0?-1:1, z=-500+Math.floor(i/2)*88+(i%3)*13;
       if(i%3===0) palm(side*43,z+12,0.75);
     }
-
-    // Roadside market: small shops with signboards, awnings and varied facades.
-    function shop(x,z,name,color,seed) {
-      const g = new THREE.Group(); scene.add(g);
-      add(new THREE.BoxGeometry(7.5,3.7,6), mat(0xb9b2a1), x,1.95,z,g);
-      add(new THREE.BoxGeometry(8.2,0.22,6.8), roofMats[seed%roofMats.length], x,3.95,z,g);
-      add(new THREE.BoxGeometry(2.1,1.9,0.16), mat(0x3d3025), x,1.45,z-3.08,g);
-      add(new THREE.BoxGeometry(7.8,0.8,0.22), mat(color,0.7), x,3.25,z-3.12,g);
-      const signTex = window.BRO.Textures.shopSign(name,color);
-      const sign = add(new THREE.PlaneGeometry(7.2,0.68), new THREE.MeshStandardMaterial({map:signTex,roughness:0.75}), x,3.25,z-3.25,g);
-      // Shop awning, striped valance, glazed display and counter.
-      add(new THREE.BoxGeometry(8.4,0.13,1.45),mat(0x6b5140),x,2.65,z-3.65,g);
-      for(let a=0;a<8;a++) add(new THREE.BoxGeometry(0.95,0.035,1.42),mat(a%2===0?color:0xe8dfc8),x-3.5+a,2.56,z-3.65,g);
-      add(new THREE.BoxGeometry(3.5,1.25,0.12),mat(0x41616a,0.22,{transparent:true,opacity:0.72}),x+1.7,1.75,z-3.12,g);
-      add(new THREE.BoxGeometry(2.8,0.85,0.7),mat(0x70543c),x-1.7,0.85,z-2.95,g);
-      add(new THREE.BoxGeometry(2.2,0.08,0.55),mat(0x9b7954),x-1.7,1.32,z-2.95,g);
-      return g;
-    }
-    const market = [
-      [-22,-24,"মায়ের দোয়া চা-স্টল","#8b4b25"],[23,-54,"নিউ বাংলা ফার্মেসি","#176b62"],
-      [-25,40,"হাইওয়ে হোটেল","#9b3f32"],[25,118,"মুদি ও জেনারেল স্টোর","#315c48"],
-      [-24,278,"রহমান মোটরস ওয়ার্কশপ","#475569"],[25,370,"বাংলাদেশ ফুড কর্নার","#8b5b28"]
-    ];
-    // Keep market buildings visible as fallback until each imported GLB is confirmed loaded.
-    market.forEach((s,i) => shop(s[0],s[1],s[2],s[3],i));
 
     // Highway destination signs mounted on roadside posts, never embedded in the ground.
     function roadSign(x,z,top,bottom) {
