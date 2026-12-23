@@ -94,7 +94,8 @@ window.BRO.Station = (() => {
     const wood = mat("benchWood", 0x79543b);
 
     // Raised concrete slab, fascia, coping and tactile warning strip.
-    box(platform, length, 0.72, width, concrete, cx, top / 2, cz);
+    const platformDeck = box(platform, length, 0.72, width, concrete, cx, top / 2, cz);
+    platformDeck.userData.walkable = true;
     box(platform, length + 0.4, 0.18, 0.18, edge, cx, top - 0.09, cz - width / 2 + 0.03);
     box(platform, length, 0.12, 0.52, yellow, cx, top + 0.07, cz - width / 2 + 0.43);
     for (let x = cx - length / 2 + 1; x < cx + length / 2 - 1; x += 1.35) {
@@ -169,7 +170,12 @@ window.BRO.Station = (() => {
     for (const x of [cx - 43, cx + 43]) {
       const ramp = box(platform, 5.5, 0.22, 2.6, concrete, x, 0.38, cz + 3.7);
       ramp.rotation.z = x < cx ? -0.08 : 0.08;
-      for (let i = 0; i < 3; i++) box(platform, 2.0, 0.18, 0.48, concrete, x, 0.12 + i * 0.18, cz + 1.4 + i * 0.5);
+      ramp.userData.walkable = true;
+      // Four separate tread levels make the platform genuinely climbable.
+      for (let i = 0; i < 4; i++) {
+        const step = box(platform, 2.0, 0.18, 0.48, concrete, x, 0.09 + i * 0.18, cz + 1.4 + i * 0.5);
+        step.userData.walkable = true;
+      }
     }
 
     scene.add(platform);
