@@ -14,7 +14,8 @@ window.BRO.CONFIG = {
   // Existing Hanif bus model.
   hanifBusModelUrl: "https://drive.google.com/uc?export=download&id=1EJbzlGTQEyOqE-wH0gfa8ngSVoPWxxdo",
   // Public Hugging Face GLB assets. Original geometry and textures are preserved.
-  apartmentModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/apartment%20building%203d%20model.glb",
+  // Same-origin Vercel proxy for the first staged apartment test asset.
+  apartmentModelUrl: "/models/apartment-building.glb",
   colorfulHouseModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/colorful%20house%203d%20model.glb",
   modernHouseModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/modern%20house%203d%20model.glb",
   policePickupModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/police%20pickup%20truck%203d%20model.ok.glb",
