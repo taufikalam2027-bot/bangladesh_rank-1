@@ -90,12 +90,17 @@
     if (distance < 0.0001) return false;
     refreshBuildingColliders();
     const direction = new THREE.Vector3(dx / distance, 0, dz / distance);
-    const origin = position.clone();
-    origin.y += 0.95;
-    buildingRay.set(origin, direction);
-    buildingRay.near = 0;
-    buildingRay.far = Math.max(0.55, distance + 0.38);
-    return buildingRay.intersectObjects(buildingColliders, false).length > 0;
+    const far = Math.max(0.55, distance + 0.38);
+    // Cast at shin and torso height so raised platform edges cannot be walked through.
+    for (const height of [0.34, 1.18]) {
+      const origin = position.clone();
+      origin.y += height;
+      buildingRay.set(origin, direction);
+      buildingRay.near = 0;
+      buildingRay.far = far;
+      if (buildingRay.intersectObjects(buildingColliders, false).length) return true;
+    }
+    return false;
   }
   const initialGround = sampleGround(player.mesh.position.x, player.mesh.position.z, 0);
   if (initialGround !== null) { groundY = initialGround; player.mesh.position.y = groundY; }
