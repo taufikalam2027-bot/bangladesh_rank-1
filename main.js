@@ -36,6 +36,19 @@
   const keys = {};
   let velY = 0;
   let onGround = true;
+  let groundY = 0;
+  const groundRay = new THREE.Raycaster();
+  const groundDown = new THREE.Vector3(0, -1, 0);
+  const walkableSurfaces = [];
+  scene.traverse((obj) => { if (obj.isMesh && obj.userData && obj.userData.walkable) walkableSurfaces.push(obj); });
+  function sampleGround(x, z, fromY) {
+    groundRay.set(new THREE.Vector3(x, Math.max(fromY + 4, 8), z), groundDown);
+    groundRay.far = 30;
+    const hits = groundRay.intersectObjects(walkableSurfaces, false);
+    return hits.length ? hits[0].point.y : null;
+  }
+  const initialGround = sampleGround(player.mesh.position.x, player.mesh.position.z, 0);
+  if (initialGround !== null) { groundY = initialGround; player.mesh.position.y = groundY; }
 
   window.addEventListener("keydown", (e) => {
     const k = e.key.toLowerCase();
@@ -129,19 +142,39 @@
       }
     } else if (!state.isFallen) {
       const walkSpeed = (keys["shift"] ? 10.0 : 6.0) * mult;
+      const oldX = player.mesh.position.x;
+      const oldZ = player.mesh.position.z;
       if (keys["w"] || keys["arrowup"]) { target.translateZ(-walkSpeed * dt); moving = true; }
       if (keys["s"] || keys["arrowdown"]) { target.translateZ(walkSpeed * 0.65 * dt); moving = true; }
       if (keys["a"] || keys["arrowleft"]) target.rotation.y += 1.8 * dt;
       if (keys["d"] || keys["arrowright"]) target.rotation.y -= 1.8 * dt;
+      if (onGround && moving) {
+        const nextY = sampleGround(player.mesh.position.x, player.mesh.position.z, groundY + 1.2);
+        if (nextY === null || nextY - groundY > 0.42) {
+          player.mesh.position.x = oldX;
+          player.mesh.position.z = oldZ;
+        } else {
+          groundY = nextY;
+          player.mesh.position.y = groundY;
+        }
+      }
     }
 
     if (!driving && !onGround) {
-      player.mesh.position.y += velY;
-      velY -= 0.009;
-      if (player.mesh.position.y <= 0) {
-        player.mesh.position.y = 0;
+      player.mesh.position.y += velY * dt * 60;
+      velY -= 0.009 * dt * 60;
+      const landingY = sampleGround(player.mesh.position.x, player.mesh.position.z, player.mesh.position.y + 0.2);
+      if (landingY !== null && velY <= 0 && player.mesh.position.y <= landingY) {
+        groundY = landingY;
+        player.mesh.position.y = groundY;
         velY = 0;
         onGround = true;
+      }
+    } else if (!driving && onGround && !state.isFallen) {
+      const supportY = sampleGround(player.mesh.position.x, player.mesh.position.z, groundY + 0.5);
+      if (supportY !== null && Math.abs(supportY - groundY) <= 0.42) {
+        groundY = supportY;
+        player.mesh.position.y = groundY;
       }
     }
 
@@ -164,7 +197,7 @@
         player.mesh.position.x += push * 1.25;
         player.mesh.rotation.z = push * 1.12;
         player.mesh.rotation.x = -0.12;
-        player.mesh.position.y = 0.16;
+        player.mesh.position.y = groundY + 0.16;
         velY = 0;
         onGround = true;
       }
@@ -175,7 +208,7 @@
         state.isFallen = false;
         player.mesh.rotation.z = 0;
         player.mesh.rotation.x = 0;
-        player.mesh.position.y = 0;
+        player.mesh.position.y = groundY;
       }
     } else if (performance.now() - state.lastDamageAt > 2200 && state.health < 100) {
       state.health = Math.min(100, state.health + 7 * dt);
