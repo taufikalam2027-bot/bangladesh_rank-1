@@ -136,16 +136,17 @@ window.BRO.Traffic1 = {
     return nearest;
   },
 
-  update(state) {
-    this._clock += 0.016;
+  update(state, deltaSeconds = 1 / 60) {
+    const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
+    this._clock += dt;
     const move = (vehicle, driven) => {
       if (!driven) {
-        vehicle.mesh.position.z += vehicle.dir * vehicle.speed;
+        vehicle.mesh.position.z += vehicle.dir * vehicle.speed * 60 * dt;
         if (vehicle.mesh.position.z > 540) vehicle.mesh.position.z = -540;
         if (vehicle.mesh.position.z < -540) vehicle.mesh.position.z = 540;
       }
       vehicle.wheels.forEach(wheel => {
-        wheel.rotation.x += driven ? (state.truckSpeed || 0) * 0.018 : vehicle.dir * vehicle.speed * 1.7;
+        wheel.rotation.x += driven ? (state.truckSpeed || 0) * 60 * dt * 0.018 : vehicle.dir * vehicle.speed * 60 * dt * 1.7;
       });
       if (vehicle.lightBar) {
         const pulse = Math.sin(this._clock * 12) > 0;
