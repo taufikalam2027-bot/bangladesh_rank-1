@@ -4,29 +4,23 @@ window.BRO.Bus2 = {
   attachWiperAndPhysics(busObj) {
     if (!busObj || busObj.hasBus2) return;
     busObj.hasBus2 = true;
-
-    const wiperMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
-    const wiperL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.85, 0.05), wiperMat);
-    wiperL.position.set(-0.7, 1.9, -5.52);
-    const wiperR = wiperL.clone();
-    wiperR.position.x = 0.7;
-
-    busObj.mesh.add(wiperL, wiperR);
-    busObj.wiperL = wiperL;
-    busObj.wiperR = wiperR;
+    busObj.importedWipers = [];
+    if (busObj.importedModel) {
+      busObj.importedModel.traverse((node) => {
+        if (node.isObject3D && /wiper/i.test(node.name || "")) busObj.importedWipers.push(node);
+      });
+    }
   },
 
   update(busObj) {
     if (!busObj) return;
     if (!busObj.hasBus2) this.attachWiperAndPhysics(busObj);
-
-    if (window.BRO.Graphics1 && window.BRO.Graphics1.isRaining) {
-      const ang = Math.sin(performance.now() * 0.008) * 0.6;
-      busObj.wiperL.rotation.z = ang;
-      busObj.wiperR.rotation.z = ang;
-    } else {
-      busObj.wiperL.rotation.z = 0;
-      busObj.wiperR.rotation.z = 0;
+    if (busObj.importedModel && (!busObj.importedWipers || !busObj.importedWipers.length)) {
+      this.attachWiperAndPhysics({ ...busObj, hasBus2: false });
     }
+    if (!busObj.importedWipers || !busObj.importedWipers.length) return;
+    const angle = window.BRO.Graphics1 && window.BRO.Graphics1.isRaining
+      ? Math.sin(performance.now() * 0.008) * 0.6 : 0;
+    busObj.importedWipers.forEach((wiper) => { wiper.rotation.z = angle; });
   }
 };
