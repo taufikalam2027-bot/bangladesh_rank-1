@@ -27,6 +27,7 @@ window.BRO.Traffic1 = {
     let nearest = null;
     let best = radius;
     this.trucks.forEach((vehicle) => {
+      if (!vehicle.importedModel) return;
       const distance = position.distanceTo(vehicle.mesh.position);
       if (distance < best) {
         best = distance;
