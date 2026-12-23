@@ -29,5 +29,22 @@ window.BRO.BuildingInteraction = (() => {
     return true;
   }
 
-  return { nearestDoor, toggleNearestDoor };
+  function update(playerPosition) {
+    const buildings = window.BRO.Buildings || [];
+    buildings.forEach((building) => {
+      building.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(building);
+      const inside = playerPosition.x > bounds.min.x + 0.35 &&
+        playerPosition.x < bounds.max.x - 0.35 &&
+        playerPosition.z > bounds.min.z + 0.35 &&
+        playerPosition.z < bounds.max.z - 0.35 &&
+        playerPosition.y >= bounds.min.y - 0.2 &&
+        playerPosition.y < bounds.max.y - 0.25;
+      (building.userData.broRoofMeshes || []).forEach((roof) => {
+        roof.visible = inside ? false : roof.userData.broRoofWasVisible !== false;
+      });
+    });
+  }
+
+  return { nearestDoor, toggleNearestDoor, update };
 })();
