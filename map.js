@@ -211,13 +211,20 @@ window.BRO.Map = {
     // Procedural village houses remain as fallbacks. Imported house GLBs are
     // loaded by their dedicated files; only the apartment is enabled for this test.
     [[-18,-12,1],[18,-12,2],[-26,42,3],[26,118,4],[-24,278,5],[25,370,6],[-16,-28,7]].forEach(([x,z,seed]) => house(x,z,seed));
-    if (window.BRO.ApartmentBuilding) {
-      window.BRO.ApartmentBuilding.load(scene, -16, -28)
-        .then((model) => {
-          if (model) console.info("[HouseTest] Apartment building loaded from apartment-building.js.");
-        })
-        .catch((err) => console.error("[HouseTest] Apartment building failed:", err));
-    }
+    // Load the two imported buildings sequentially to avoid competing large downloads.
+    const loadApartment = window.BRO.ApartmentBuilding
+      ? window.BRO.ApartmentBuilding.load(scene, -16, -28)
+      : Promise.resolve(null);
+    loadApartment
+      .then((model) => {
+        if (model) console.info("[HouseTest] Apartment building loaded.");
+        if (!window.BRO.ColorfulHouse) return null;
+        return window.BRO.ColorfulHouse.load(scene, 18, -12);
+      })
+      .then((model) => {
+        if (model) console.info("[HouseTest] Colorful house loaded.");
+      })
+      .catch((err) => console.error("[HouseTest] Imported house loading failed:", err));
     for (let i=0;i<22;i++) {
       const side=i%2===0?-1:1, z=-500+Math.floor(i/2)*88+(i%3)*13;
       if(i%3===0) palm(side*43,z+12,0.75);
