@@ -19,12 +19,26 @@ window.BRO.HouseModelUtils = {
       const center = bounds.getCenter(new THREE.Vector3());
       model.position.set(-center.x, -bounds.min.y, -center.z);
       const doorNodes = [];
+      const roofNodes = [];
       model.traverse((node) => {
-        if (/(door|door_pivot|hinge)/i.test(node.name || "")) {
+        const nodeName = node.name || "";
+        const namedDoor = /(door|door_pivot|hinge)/i.test(nodeName);
+        let hasNamedDoorParent = false;
+        for (let parent = node.parent; parent && parent !== model; parent = parent.parent) {
+          if (/(door|door_pivot|hinge)/i.test(parent.name || "")) {
+            hasNamedDoorParent = true;
+            break;
+          }
+        }
+        if (namedDoor && !hasNamedDoorParent) {
           node.userData.broDoor = true;
           node.userData.broDoorClosedY = node.rotation.y;
           node.userData.broDoorOpen = false;
           doorNodes.push(node);
+        }
+        if (node.isMesh && /(roof|ceiling)/i.test(nodeName)) {
+          node.userData.broRoofWasVisible = node.visible;
+          roofNodes.push(node);
         }
         if (!node.isMesh) return;
         node.castShadow = true;
@@ -51,6 +65,7 @@ window.BRO.HouseModelUtils = {
       root.add(model);
       root.userData.broBuilding = true;
       root.userData.broDoors = doorNodes;
+      root.userData.broRoofMeshes = roofNodes;
       window.BRO.Buildings = window.BRO.Buildings || [];
       window.BRO.Buildings.push(root);
 
