@@ -10,6 +10,7 @@ window.addEventListener("load", () => {
     const police = window.BRO.Traffic1.trucks.find(v => v.kind === "police-pickup");
     window.BRO.WorldModels.loadPolicePickup(police);
   }
+  if (window.BRO.Railway) window.BRO.Railway.build(state.scene);
   window.BRO.Cheats1.init(state);
 
   window.addEventListener("keydown", (e) => {
@@ -18,10 +19,15 @@ window.addEventListener("load", () => {
     if (k === "r") window.BRO.Graphics1.toggleRain();
   });
 
+  let previousFrame = performance.now();
   function loopExt() {
     requestAnimationFrame(loopExt);
+    const now = performance.now();
+    const delta = Math.min((now - previousFrame) / 1000, 0.1);
+    previousFrame = now;
     window.BRO.Traffic1.update(state);
     window.BRO.Graphics1.updateRain(state.player.mesh.position);
+    if (window.BRO.Railway) window.BRO.Railway.update(delta);
   }
   loopExt();
 });
