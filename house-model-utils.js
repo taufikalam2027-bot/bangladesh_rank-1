@@ -1,65 +1,133 @@
-²×hº×.¶Ø^•«-ãM4¡þõÓÆòµëÚ[™ÝË”“Ë•™ZXÛS[Ù[Ëœ™[X\ÙS[Ù[
-\›
-NÂˆ[Ù[\]SX]š^ÛÜ›
-YJNÂˆ]›Ý[™ÈH™]È‘QK›ÞÊ
-KœÙ]œ›ÛSØš™XÝ
-[Ù[
-NÂˆÛÛœÝÚ^™HH›Ý[™Ë™Ù]Ú^™J™]È‘QK•™XÝÜŒÊ
-JNÂˆÛÛœÝÜš^›Û[Ú^™HHX]›X^
-Ú^™KžÚ^™Kž‹ŒJNÂˆ[Ù[œØØ[K›][\TØØ[\Š\™Ù]Ú^™HÈÜš^›Û[Ú^™JNÂˆ[Ù[\]SX]š^ÛÜ›
-YJNÂˆ›Ý[™ÈH™]È‘QK›ÞÊ
-KœÙ]œ›ÛSØš™XÝ
-[Ù[
-NÂˆÛÛœÝÙ[\ˆH›Ý[™Ë™Ù]Ù[\Š™]È‘QK•™XÝÜŒÊ
-JNÂˆ[Ù[œÜÚ][Û‹œÙ]
-XÙ[\‹žX›Ý[™Ë›Z[‹žKXÙ[\‹žŠNÂˆÛÛœÝÛÜ“›Ù\ÈH×NÂˆÛÛœÝ›ÛÙ“›Ù\ÈH×NÂˆ[Ù[˜]™\œÙJ
-›ÙJHOˆÂˆÛÛœÝ›ÙS˜[YHH›ÙK›˜[YHˆŽÂˆÛÛœÝ˜[YYÛÜˆHÊÛÜŸÛÜ—Ü]›Ý[™ÙJKÚK\Ý
-›ÙS˜[YJNÂˆ]\Ó˜[YYÛÜ”\™[H˜[ÙNÂˆ›Üˆ
-]\™[H›ÙKœ\™[È\™[	‰ˆ\™[OOH[Ù[È\™[H\™[œ\™[
-HÂˆYˆ
-ÊÛÜŸÛÜ—Ü]›Ý[™ÙJKÚK\Ý
-\™[›˜[YHˆŠJHÂˆ\Ó˜[YYÛÜ”\™[HYNÂˆœ™XZÎÂˆBˆBˆYˆ
-˜[YYÛÜˆ	‰ˆZ\Ó˜[YYÛÜ”\™[
-HÂˆ›ÙK\Ù\‘]K˜œ›ÑÛÜˆHYNÂˆ›ÙK\Ù\‘]K˜œ›ÑÛÜÛÜÙYHH›ÙKœ›Ý][Û‹žNÂˆ›ÙK\Ù\‘]K˜œ›ÑÛÜ“Ü[ˆH˜[ÙNÂˆÛÜ“›Ù\Ëœ\Ú
-›ÙJNÂˆBˆYˆ
-›ÙKš\ÓY\Ú	‰ˆÊ›ÛÙŸÙZ[[™ÊKÚK\Ý
-›ÙS˜[YJJHÂˆ›ÙK\Ù\‘]K˜œ›Ô›ÛÙ•Ø\Õš\ÚX›HH›ÙKš\ÚX›NÂˆ›ÛÙ“›Ù\Ëœ\Ú
-›ÙJNÂˆBˆYˆ
-[›ÙKš\ÓY\Ú
-H™]\›ŽÂˆ›ÙK˜Ø\ÝÚYÝÈH˜[ÙNÂˆ›ÙKœ™XÙZ]™TÚYÝÈH˜[ÙNÂˆYˆ
-Ê›ÛÜŸÝZ\ŸÝ\ß]›Ü›_Ø[ÝØ^_XÚÊKÚK\Ý
-›ÙK›˜[YHˆŠJHÂˆ›ÙK\Ù\‘]KØ[ØX›HHYNÂˆ›ÙK\Ù\‘]K˜œ›ÔÛÛYH˜[ÙNÂˆH[ÙHÂˆ›ÙK\Ù\‘]K˜œ›ÔÛÛYHYNÂˆBˆYˆ
-›ÙK›X]\šX[
-HÂˆÛÛœÝX]\šX[ÈH\œ˜^Kš\Ð\œ˜^J›ÙK›X]\šX[
-HÈ›ÙK›X]\šX[ˆÛ›ÙK›X]\šX[NÂˆX]\šX[Ë™›Ü‘XXÚ
+window.BRO = window.BRO || {};
+window.BRO.HouseModelUtils = {
 
-X]\šX[
-HOˆÂˆX]\šX[œÚYHH‘QK‘ÝX›TÚYNÂˆX]\šX[›™YYÕ\]HHYNÂˆJNÂˆBˆJNÂ‚ˆÛÛœÝ›ÛÝH™]È‘QK‘Ü›Ý\
+  // Duplicate a loaded building without downloading or reparsing its GLB.
+  cloneAt(scene, sourceRoot, x, z, yaw = sourceRoot && sourceRoot.rotation.y) {
+    if (!scene || !sourceRoot) return null;
+    this._cloneSequence = (this._cloneSequence || 0) + 1;
+    // Root metadata contains references to its child nodes; strip those arrays
+    // during Object3D.clone because Three.js serializes userData as JSON.
+    const sourceDoors = sourceRoot.userData.broDoors;
+    const sourceRoofs = sourceRoot.userData.broRoofMeshes;
+    sourceRoot.userData.broDoors = [];
+    sourceRoot.userData.broRoofMeshes = [];
+    let clone;
+    try { clone = sourceRoot.clone(true); }
+    finally {
+      sourceRoot.userData.broDoors = sourceDoors;
+      sourceRoot.userData.broRoofMeshes = sourceRoofs;
+    }
+    clone.name = sourceRoot.name + "_copy_" + this._cloneSequence;
+    clone.position.set(x, 0, z);
+    clone.rotation.y = Number.isFinite(yaw) ? yaw : 0;
+    clone.userData = { ...sourceRoot.userData, broDoors: [], broRoofMeshes: [], broBounds: null };
+    clone.traverse((node) => {
+      if (node.userData && node.userData.broDoor) {
+        node.userData.broDoorOpen = false;
+        node.userData.broDoorClosedY = node.rotation.y;
+        clone.userData.broDoors.push(node);
+      }
+      if (node.isMesh) {
+        if (node.userData && Object.prototype.hasOwnProperty.call(node.userData, "broRoofWasVisible")) clone.userData.broRoofMeshes.push(node);
+        node.castShadow = false;
+        node.receiveShadow = false;
+      }
+    });
+    scene.add(clone);
+    clone.updateMatrixWorld(true);
+    clone.userData.broBounds = new THREE.Box3().setFromObject(clone);
+    window.BRO.Buildings = window.BRO.Buildings || [];
+    window.BRO.Buildings.push(clone);
+    return clone;
+  },
+  cloneMany(scene, sourceRoot, placements) {
+    return (placements || []).map(([x, z, yaw]) => this.cloneAt(scene, sourceRoot, x, z, yaw)).filter(Boolean);
+  },
+  async load(scene, url, x, z, targetSize, objectName, logLabel, yaw = 0) {
+    if (!url) {
+      console.error("[" + logLabel + "] Model URL is missing.");
+      return null;
+    }
+    try {
+      const bytes = await window.BRO.VehicleModels.readModel(url);
+      const model = await window.BRO.VehicleModels.parse(bytes);
+      window.BRO.VehicleModels.releaseModel(url);
+      model.updateMatrixWorld(true);
+      let bounds = new THREE.Box3().setFromObject(model);
+      const size = bounds.getSize(new THREE.Vector3());
+      const horizontalSize = Math.max(size.x, size.z, 0.001);
+      model.scale.multiplyScalar(targetSize / horizontalSize);
+      model.updateMatrixWorld(true);
+      bounds = new THREE.Box3().setFromObject(model);
+      const center = bounds.getCenter(new THREE.Vector3());
+      model.position.set(-center.x, -bounds.min.y, -center.z);
+      const doorNodes = [];
+      const roofNodes = [];
+      model.traverse((node) => {
+        const nodeName = node.name || "";
+        const namedDoor = /(door|door_pivot|hinge)/i.test(nodeName);
+        let hasNamedDoorParent = false;
+        for (let parent = node.parent; parent && parent !== model; parent = parent.parent) {
+          if (/(door|door_pivot|hinge)/i.test(parent.name || "")) {
+            hasNamedDoorParent = true;
+            break;
+          }
+        }
+        if (namedDoor && !hasNamedDoorParent) {
+          node.userData.broDoor = true;
+          node.userData.broDoorClosedY = node.rotation.y;
+          node.userData.broDoorOpen = false;
+          doorNodes.push(node);
+        }
+        if (node.isMesh && /(roof|ceiling)/i.test(nodeName)) {
+          node.userData.broRoofWasVisible = node.visible;
+          roofNodes.push(node);
+        }
+        if (!node.isMesh) return;
+        node.castShadow = false;
+        node.receiveShadow = false;
+        if (/(floor|stair|steps|platform|walkway|deck)/i.test(node.name || "")) {
+          node.userData.walkable = true;
+          node.userData.broSolid = false;
+        } else {
+          node.userData.broSolid = true;
+        }
+        if (node.material) {
+          const materials = Array.isArray(node.material) ? node.material : [node.material];
+          materials.forEach((material) => {
+            material.side = THREE.DoubleSide;
+            material.needsUpdate = true;
+          });
+        }
+      });
 
-NÂˆ›ÛÝ›˜[YHHØš™XÝ˜[YNÂˆ›ÛÝœÜÚ][Û‹œÙ]
-ŠNÂˆ›ÛÝœ›Ý][Û‹žHHX]ÎÂˆ›ÛÝ˜Y
-[Ù[
-NÂˆ›ÛÝ\Ù\‘]K˜œ›ÐZ[[™ÈHYNÂˆ›ÛÝ\Ù\‘]K˜œ›ÑÛÜœÈHÛÜ“›Ù\ÎÂˆ›ÛÝ\Ù\‘]K˜œ›Ô›ÛÙ“Y\Ú\ÈH›ÛÙ“›Ù\ÎÂˆÚ[™ÝË”“ËZ[[™ÜÈHÚ[™ÝË”“ËZ[[™ÜÈ×NÂˆÚ[™ÝË”“ËZ[[™ÜËœ\Ú
-›ÛÝ
-NÂ‚ˆØÙ[™K˜Y
-›ÛÝ
-NÂˆ›ÛÝ\]SX]š^ÛÜ›
-YJNÂˆ›ÛÝ\Ù\‘]K˜œ›Ð›Ý[™ÈH™]È‘QK›ÞÊ
-KœÙ]œ›ÛSØš™XÝ
-›ÛÝ
-NÂˆÛÛœÛÛKš[™›Ê–Èˆ
-ÈÙÓX™[
-È—HÜšYÚ[˜[ÓˆØYYˆ‹ÂˆÜÚ][ÛŽˆ›ÛÝœÜÚ][Û‹Ð\œ˜^J
-Kˆ[Y[œÚ[ÛœÎˆÚ^™KÐ\œ˜^J
-KˆY\ÚÛÝ[ˆ
+      const root = new THREE.Group();
+      root.name = objectName;
+      root.position.set(x, 0, z);
+      root.rotation.y = yaw;
+      root.add(model);
+      root.userData.broBuilding = true;
+      root.userData.broDoors = doorNodes;
+      root.userData.broRoofMeshes = roofNodes;
+      window.BRO.Buildings = window.BRO.Buildings || [];
+      window.BRO.Buildings.push(root);
 
-
-HOˆÂˆ]ÛÝ[HÂˆ[Ù[˜]™\œÙJ
-›ÙJHOˆÈYˆ
-›ÙKš\ÓY\Ú
-HÛÝ[
-ÊÎÈJNÂˆ™]\›ˆÛÝ[ÂˆJJ
-BˆJNÂˆ™]\›ˆ›ÛÝÂˆHØ]Ú
-\œ›ÜŠHÂˆÛÛœÛÛK™\œ›ÜŠ–Èˆ
-ÈÙÓX™[
-È—HÜšYÚ[˜[Óˆ˜Z[Yˆ‹\œ›ÜŠNÂˆ™]\›ˆ[ÂˆBˆBŸNÂ
+      scene.add(root);
+      root.updateMatrixWorld(true);
+      root.userData.broBounds = new THREE.Box3().setFromObject(root);
+      console.info("[" + logLabel + "] Original GLB loaded.", {
+        position: root.position.toArray(),
+        dimensions: size.toArray(),
+        meshCount: (() => {
+          let count = 0;
+          model.traverse((node) => { if (node.isMesh) count++; });
+          return count;
+        })()
+      });
+      return root;
+    } catch (error) {
+      console.error("[" + logLabel + "] Original GLB failed.", error);
+      return null;
+    }
+  }
+};
