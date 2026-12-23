@@ -46,6 +46,7 @@ window.BRO.TrainModelUtils = (() => {
       const pending = (async () => {
         const bytes = await window.BRO.VehicleModels.readModel(url);
         const source = await window.BRO.VehicleModels.parse(bytes);
+        window.BRO.VehicleModels.releaseModel(url);
         source.name = name + "Prototype";
         return fitForTrack(source, targetLength);
       })().catch((error) => {
