@@ -97,7 +97,7 @@ window.BRO.VehicleModels = {
       this.loaded.bus = true;
       console.info("Hanif bus 3D model loaded.");
     } catch (error) {
-      console.warn("Hanif bus model not loaded; keeping fallback bus.", error);
+      console.error("Hanif bus GLB failed; no procedural bus will be shown.", error);
     }
   },
 
