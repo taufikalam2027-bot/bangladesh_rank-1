@@ -25,6 +25,26 @@ window.BRO.Railway = (() => {
   let audioContext = null;
   let bellOscillators = [];
   let built = false;
+  let trainConsist = null;
+  let trainHeadX = TRACK.startX - 150;
+  let trainStopped = false;
+  let stationDwell = 0;
+  let stationApproachAnnounced = false;
+  let stationArrivalAnnounced = false;
+  let stationDepartureAnnounced = false;
+  const TRAIN = Object.freeze({
+    speed: 15,
+    stationX: 145,
+    dwellSeconds: 7,
+    engineLength: 11.5,
+    carriageLength: 8.2,
+    carriageGap: 1.1
+  });
+  const TRAIN_TAIL_OFFSET = -(
+    TRAIN.engineLength / 2 + TRAIN.carriageGap + TRAIN.carriageLength / 2 +
+    (11 - 1) * (TRAIN.carriageLength + TRAIN.carriageGap) +
+    TRAIN.carriageLength / 2
+  );
 
   const material = (color, extra = {}) =>
     new THREE.MeshStandardMaterial({ color, roughness: 0.78, ...extra });
@@ -178,12 +198,94 @@ window.BRO.Railway = (() => {
     });
   }
 
+  async function loadTrain() {
+    if (trainConsist || !scene || !window.BRO.TrainEngine || !window.BRO.TrainCarriages) return;
+    const [engine, carriages] = await Promise.all([
+      window.BRO.TrainEngine.load(),
+      window.BRO.TrainCarriages.load()
+    ]);
+
+    const consist = new THREE.Group();
+    consist.name = "BangladeshDieselTrain";
+    engine.position.set(0, 0, 0);
+    consist.add(engine);
+
+    const firstCarX = -(
+      TRAIN.engineLength / 2 + TRAIN.carriageGap + TRAIN.carriageLength / 2
+    );
+    carriages.forEach((carriage, index) => {
+      carriage.position.set(
+        firstCarX - index * (TRAIN.carriageLength + TRAIN.carriageGap),
+        0,
+        0
+      );
+      consist.add(carriage);
+    });
+
+    trainConsist = consist;
+    trainHeadX = TRACK.startX - 150;
+    consist.position.set(trainHeadX, 0, TRACK.centerZ);
+    scene.add(consist);
+    console.info("[Railway] Diesel locomotive and 11 individual carriage objects loaded.");
+  }
+
+  function updateTrain(dt) {
+    if (!trainConsist) return;
+
+    if (trainStopped) {
+      stationDwell -= dt;
+      if (stationDwell <= 0) {
+        trainStopped = false;
+        stationDepartureAnnounced = true;
+        if (window.BRO.Station) {
+          window.BRO.Station.trainDeparting();
+          window.BRO.Station.engineWhistle();
+        }
+      }
+    } else {
+      trainHeadX += TRAIN.speed * dt;
+      trainConsist.position.x = trainHeadX;
+    }
+
+    // Lower the crossing gates before the engine reaches the road. Keep them
+    // down until the last carriage has cleared the crossing.
+    const tailRearX = trainHeadX + TRAIN_TAIL_OFFSET;
+    setTrainApproaching(trainHeadX >= -75 && tailRearX <= TRACK.crossingHalfWidth + 3);
+
+    if (!stationApproachAnnounced && trainHeadX >= TRAIN.stationX - 60) {
+      stationApproachAnnounced = true;
+      if (window.BRO.Station) window.BRO.Station.trainApproaching();
+    }
+
+    if (!stationArrivalAnnounced && trainHeadX >= TRAIN.stationX) {
+      trainHeadX = TRAIN.stationX;
+      trainConsist.position.x = trainHeadX;
+      trainStopped = true;
+      stationDwell = TRAIN.dwellSeconds;
+      stationArrivalAnnounced = true;
+      if (window.BRO.Station) window.BRO.Station.trainArrived();
+      setTrainApproaching(false);
+    }
+
+    // Loop only after the rear of the complete train has left the track.
+    const totalLength = Math.abs(TRAIN_TAIL_OFFSET) + TRAIN.carriageLength / 2;
+    if (!trainStopped && trainHeadX > TRACK.endX + totalLength + 10) {
+      trainHeadX = TRACK.startX - totalLength - 10;
+      trainConsist.position.x = trainHeadX;
+      stationApproachAnnounced = false;
+      stationArrivalAnnounced = false;
+      stationDepartureAnnounced = false;
+      setTrainApproaching(false);
+    }
+  }
+
   function build(targetScene) {
     if (built || !targetScene) return;
     scene = targetScene;
     buildTrack();
     buildCrossing();
     built = true;
+    loadTrain().catch((error) => console.error("[Railway] Train GLB load failed:", error));
     console.info("[Railway] 1 km railway and automatic crossing system ready.");
   }
 
@@ -199,6 +301,7 @@ window.BRO.Railway = (() => {
   function update(deltaSeconds = 1 / 60) {
     if (!built) return;
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
+    updateTrain(dt);
     const target = warningActive ? 1 : 0;
     const duration = 3.2;
     gateProgress += (target - gateProgress) * Math.min(1, dt / duration);
