@@ -18,13 +18,22 @@ window.BRO.HouseModelUtils = {
       bounds = new THREE.Box3().setFromObject(model);
       const center = bounds.getCenter(new THREE.Vector3());
       model.position.set(-center.x, -bounds.min.y, -center.z);
+      const doorNodes = [];
       model.traverse((node) => {
+        if (/(door|door_pivot|hinge)/i.test(node.name || "")) {
+          node.userData.broDoor = true;
+          node.userData.broDoorClosedY = node.rotation.y;
+          node.userData.broDoorOpen = false;
+          doorNodes.push(node);
+        }
         if (!node.isMesh) return;
         node.castShadow = true;
         node.receiveShadow = true;
-        // Use authored interior floors/stairs as actual player support surfaces.
         if (/(floor|stair|steps|platform|walkway|deck)/i.test(node.name || "")) {
           node.userData.walkable = true;
+          node.userData.broSolid = false;
+        } else {
+          node.userData.broSolid = true;
         }
         if (node.material) {
           const materials = Array.isArray(node.material) ? node.material : [node.material];
@@ -40,6 +49,10 @@ window.BRO.HouseModelUtils = {
       root.position.set(x, 0, z);
       root.rotation.y = yaw;
       root.add(model);
+      root.userData.broBuilding = true;
+      root.userData.broDoors = doorNodes;
+      window.BRO.Buildings = window.BRO.Buildings || [];
+      window.BRO.Buildings.push(root);
 
       scene.add(root);
       console.info("[" + logLabel + "] Original GLB loaded.", {
