@@ -4,13 +4,8 @@ window.BRO.WorldModels = {
   policeLoaded: false,
 
   async fetchScene(url) {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("GLB request failed: " + response.status + " " + url);
-    const bytes = await response.arrayBuffer();
-    return new Promise((resolve, reject) => {
-      if (!THREE.GLTFLoader) return reject(new Error("GLTFLoader is unavailable."));
-      new THREE.GLTFLoader().parse(bytes, "", (gltf) => resolve(gltf.scene), reject);
-    });
+    const bytes = await window.BRO.VehicleModels.readModel(url);
+    return window.BRO.VehicleModels.parse(bytes);
   },
 
   fit(root, targetSize, rotate = false) {
@@ -45,7 +40,10 @@ window.BRO.WorldModels = {
     if (!url) return;
     try {
       const model = this.fit(await this.fetchScene(url), 5.1, true);
-      vehicle.mesh.children.forEach((child) => { child.visible = false; });
+      // Keep the existing rotating wheels and emergency lightbar; replace only the body.
+      vehicle.mesh.children.forEach((child) => {
+        child.visible = child === vehicle.lightBar || vehicle.wheels.includes(child);
+      });
       vehicle.mesh.add(model);
       vehicle.importedModel = model;
       this.policeLoaded = true;
