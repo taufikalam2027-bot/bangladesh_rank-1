@@ -19,15 +19,26 @@ window.addEventListener("load", () => {
     if (k === "r") window.BRO.Graphics1.toggleRain();
   });
 
-  let previousFrame = performance.now();
-  function loopExt() {
-    requestAnimationFrame(loopExt);
-    const now = performance.now();
-    const delta = Math.min((now - previousFrame) / 1000, 0.1);
-    previousFrame = now;
-    window.BRO.Traffic1.update(state);
-    window.BRO.Graphics1.updateRain(state.player.mesh.position);
-    if (window.BRO.Railway) window.BRO.Railway.update(delta);
+  // Non-rendering world systems run at 30 Hz instead of creating another
+  // full-speed animation loop alongside the renderer.
+  let previous = performance.now();
+  let accumulator = 0;
+  function tick(now) {
+    requestAnimationFrame(tick);
+    const elapsed = Math.min((now - previous) / 1000, 0.1);
+    previous = now;
+    accumulator += elapsed;
+    if (accumulator < 1 / 30) return;
+    const dt = Math.min(accumulator, 0.1);
+    accumulator = 0;
+
+    window.BRO.Traffic1.update(state, dt);
+    const active = state.inBus ? state.activeBus.mesh :
+      state.inTruck && state.truck ? state.truck.mesh : state.player.mesh;
+    window.BRO.Graphics1.updateRain(active.position);
+    if (window.BRO.Railway) window.BRO.Railway.update(dt);
+    if (window.BRO.Bus2) window.BRO.Bus2.update(state.activeBus);
+    if (window.BRO.Runtime && window.BRO.Runtime.updateZones) window.BRO.Runtime.updateZones(now);
   }
-  loopExt();
+  requestAnimationFrame(tick);
 });
