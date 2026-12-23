@@ -40,7 +40,7 @@
   const groundRay = new THREE.Raycaster();
   const groundDown = new THREE.Vector3(0, -1, 0);
   const walkableSurfaces = [];
-  const MAX_STEP_UP = 0.76;
+  const MAX_STEP_UP = 0.25;
   const MAX_STEP_DOWN = 1.25;
   let lastSurfaceRefresh = 0;
 
@@ -68,6 +68,30 @@
       if (highest === null || y > highest) highest = y;
     }
     return highest;
+  }
+  const buildingColliders = [];
+  const buildingRay = new THREE.Raycaster();
+  let lastBuildingRefresh = 0;
+  function refreshBuildingColliders() {
+    const now = performance.now();
+    if (now - lastBuildingRefresh < 250) return;
+    buildingColliders.length = 0;
+    scene.traverse((obj) => {
+      if (obj.isMesh && obj.userData && obj.userData.broSolid) buildingColliders.push(obj);
+    });
+    lastBuildingRefresh = now;
+  }
+  function movementBlocked(position, dx, dz) {
+    const distance = Math.hypot(dx, dz);
+    if (distance < 0.0001) return false;
+    refreshBuildingColliders();
+    const direction = new THREE.Vector3(dx / distance, 0, dz / distance);
+    const origin = position.clone();
+    origin.y += 0.95;
+    buildingRay.set(origin, direction);
+    buildingRay.near = 0;
+    buildingRay.far = Math.max(0.55, distance + 0.38);
+    return buildingRay.intersectObjects(buildingColliders, false).length > 0;
   }
   const initialGround = sampleGround(player.mesh.position.x, player.mesh.position.z, 0);
   if (initialGround !== null) { groundY = initialGround; player.mesh.position.y = groundY; }
@@ -104,6 +128,10 @@
           state.truckSpeed = 0;
         }
       }
+    }
+
+    if (k === "e" && window.BRO.BuildingInteraction) {
+      window.BRO.BuildingInteraction.toggleNearestDoor(player.mesh.position);
     }
 
     if (k === "h" && state.inBus) state.activeBus.playHorn();
@@ -171,6 +199,13 @@
       if (keys["a"] || keys["arrowleft"]) target.rotation.y += 1.8 * dt;
       if (keys["d"] || keys["arrowright"]) target.rotation.y -= 1.8 * dt;
       if (onGround && moving) {
+        const dx = player.mesh.position.x - oldX;
+        const dz = player.mesh.position.z - oldZ;
+        if (movementBlocked(player.mesh.position, dx, dz)) {
+          player.mesh.position.x = oldX;
+          player.mesh.position.z = oldZ;
+          moving = false;
+        }
         const nextY = sampleGround(player.mesh.position.x, player.mesh.position.z, groundY, MAX_STEP_UP, 8);
         if (nextY === null || nextY - groundY > MAX_STEP_UP) {
           player.mesh.position.x = oldX;
