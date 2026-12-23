@@ -97,7 +97,7 @@ window.BRO.Character = {
         pupilR.position.x = 0.11 + sweep;
 
         if (moving) {
-          walkTime += dt * 10;
+          walkTime += dt * 12;
           leftLeg.rotation.x = Math.sin(walkTime) * 0.6;
           rightLeg.rotation.x = -Math.sin(walkTime) * 0.6;
           leftArm.rotation.x = -Math.sin(walkTime) * 0.5;
