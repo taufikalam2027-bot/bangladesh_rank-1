@@ -212,11 +212,15 @@ window.BRO.Map = {
     // fetch -> fit -> add-to-scene flow as the decorated truck.
     // Keep reliable visible fallback buildings in the world while the original
     // Hugging Face GLBs download. Never leave the village empty if a host request fails.
-    [[-18,-12,1],[18,-12,2],[-26,42,3],[26,118,4],[-24,278,5],[25,370,6]].forEach(([x,z,seed]) => house(x,z,seed));
+    [[-18,-12,1],[18,-12,2],[-26,42,3],[26,118,4],[-24,278,5],[25,370,6],[-25,-48,7]].forEach(([x,z,seed]) => house(x,z,seed));
+    // Stage the supplied buildings one at a time. First test only the
+    // apartment GLB at a visible roadside position near the starting camera.
     if (window.BRO.WorldModels) {
-      window.BRO.WorldModels.loadModernHouse(scene, 14, -12).catch(err => console.error("[ModernHouse] load failed:", err));
-      window.BRO.WorldModels.loadColorfulHouse(scene, -18, -12).catch(err => console.error("[ColorfulHouse] load failed:", err));
-      window.BRO.WorldModels.loadApartmentHouse(scene, -40, -12).catch(err => console.error("[ApartmentHouse] load failed:", err));
+      window.BRO.WorldModels.loadApartmentHouse(scene, -25, -48)
+        .then((model) => {
+          if (model) console.info("[HouseTest] Apartment building is visible in the starting area.");
+        })
+        .catch((err) => console.error("[HouseTest] Apartment building failed:", err));
     }
     for (let i=0;i<22;i++) {
       const side=i%2===0?-1:1, z=-500+Math.floor(i/2)*88+(i%3)*13;
