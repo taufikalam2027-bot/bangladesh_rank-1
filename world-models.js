@@ -226,7 +226,7 @@ window.BRO.WorldModels = {
     }
   },
 
-  async loadApartmentHouse(scene, x = -25, z = -48) {
+  async loadApartmentHouse(scene, x = -16, z = -28) {
     if (this.apartmentHouse && this.apartmentHouse.parent === scene) return this.apartmentHouse;
     const url = (window.BRO.CONFIG || {}).apartmentModelUrl;
     if (!url) { console.error("[ApartmentHouse] GLB URL missing."); return null; }
