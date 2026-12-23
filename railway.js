@@ -26,6 +26,7 @@ window.BRO.Railway = (() => {
   let bellOscillators = [];
   let built = false;
   let trainConsist = null;
+  let trainLoadPromise = null;
   let trainHeadX = TRACK.startX - 150;
   let trainStopped = false;
   let stationDwell = 0;
@@ -198,48 +199,59 @@ window.BRO.Railway = (() => {
     });
   }
 
-  async function loadTrain() {
-    if (trainConsist || !scene || !window.BRO.TrainEngine || !window.BRO.TrainCarriages) return;
-    const carriageModules = [
-      window.BRO.TrainCarriage01.load(),
-      window.BRO.TrainCarriage02.load(),
-      window.BRO.TrainCarriage03.load(),
-      window.BRO.TrainCarriage04.load(),
-      window.BRO.TrainCarriage05.load(),
-      window.BRO.TrainCarriage06.load(),
-      window.BRO.TrainCarriage07.load(),
-      window.BRO.TrainCarriage08.load(),
-      window.BRO.TrainCarriage09.load(),
-      window.BRO.TrainCarriage10.load(),
-      window.BRO.TrainCarriage11.load()
-    ];
-    const [engine, ...carriages] = await Promise.all([
-      window.BRO.TrainEngine.load(),
-      ...carriageModules
-    ]);
+  function loadTrain() {
+    if (trainConsist) return Promise.resolve(trainConsist);
+    if (trainLoadPromise) return trainLoadPromise;
+    if (!scene || !window.BRO.TrainEngine || !window.BRO.TrainCarriages) return Promise.resolve(null);
 
-    const consist = new THREE.Group();
-    consist.name = "BangladeshDieselTrain";
-    engine.position.set(0, 0, 0);
-    consist.add(engine);
+    trainLoadPromise = (async () => {
+      const carriageModules = [
+        window.BRO.TrainCarriage01.load(),
+        window.BRO.TrainCarriage02.load(),
+        window.BRO.TrainCarriage03.load(),
+        window.BRO.TrainCarriage04.load(),
+        window.BRO.TrainCarriage05.load(),
+        window.BRO.TrainCarriage06.load(),
+        window.BRO.TrainCarriage07.load(),
+        window.BRO.TrainCarriage08.load(),
+        window.BRO.TrainCarriage09.load(),
+        window.BRO.TrainCarriage10.load(),
+        window.BRO.TrainCarriage11.load()
+      ];
+      const [engine, ...carriages] = await Promise.all([
+        window.BRO.TrainEngine.load(),
+        ...carriageModules
+      ]);
 
-    const firstCarX = -(
-      TRAIN.engineLength / 2 + TRAIN.carriageGap + TRAIN.carriageLength / 2
-    );
-    carriages.forEach((carriage, index) => {
-      carriage.position.set(
-        firstCarX - index * (TRAIN.carriageLength + TRAIN.carriageGap),
-        0,
-        0
+      const consist = new THREE.Group();
+      consist.name = "BangladeshDieselTrain";
+      engine.position.set(0, 0, 0);
+      consist.add(engine);
+
+      const firstCarX = -(
+        TRAIN.engineLength / 2 + TRAIN.carriageGap + TRAIN.carriageLength / 2
       );
-      consist.add(carriage);
-    });
+      carriages.forEach((carriage, index) => {
+        carriage.position.set(
+          firstCarX - index * (TRAIN.carriageLength + TRAIN.carriageGap),
+          0,
+          0
+        );
+        consist.add(carriage);
+      });
 
-    trainConsist = consist;
-    trainHeadX = TRACK.startX - 150;
-    consist.position.set(trainHeadX, 0, TRACK.centerZ);
-    scene.add(consist);
-    console.info("[Railway] Separate diesel engine and 11 individual carriage files loaded.");
+      trainConsist = consist;
+      trainHeadX = TRACK.startX - 150;
+      consist.position.set(trainHeadX, 0, TRACK.centerZ);
+      scene.add(consist);
+      console.info("[Railway] Separate diesel engine and 11 carriages loaded on approach.");
+      return consist;
+    })().catch((error) => {
+      trainLoadPromise = null;
+      console.error("[Railway] Train GLB load failed:", error);
+      return null;
+    });
+    return trainLoadPromise;
   }
 
   function updateTrain(dt) {
@@ -298,7 +310,6 @@ window.BRO.Railway = (() => {
     buildTrack();
     buildCrossing();
     built = true;
-    loadTrain().catch((error) => console.error("[Railway] Train GLB load failed:", error));
     console.info("[Railway] 1 km railway and automatic crossing system ready.");
   }
 
@@ -362,6 +373,7 @@ window.BRO.Railway = (() => {
     update,
     setTrainApproaching,
     getTrackPosition,
+    ensureTrainLoaded: loadTrain,
     track: TRACK
   };
 })();
