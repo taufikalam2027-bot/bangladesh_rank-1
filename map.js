@@ -177,23 +177,7 @@ window.BRO.Map = {
     }
     bambooCluster(-49,-80);bambooCluster(48,185);bambooCluster(-52,360);
 
-    // Only user-supplied building GLBs are used; procedural house shells are removed.
-    const importedHouseLoads = [
-      ["ApartmentBuilding", window.BRO.ApartmentBuilding && window.BRO.ApartmentBuilding.load(scene, -16, -28)],
-      ["ColorfulHouse", window.BRO.ColorfulHouse && window.BRO.ColorfulHouse.load(scene, 18, -12)],
-      ["ModernHouse", window.BRO.ModernHouse && window.BRO.ModernHouse.load(scene, 28, 205)],
-      ["FamilyEntertainment", window.BRO.FamilyEntertainment && window.BRO.FamilyEntertainment.load(scene, 28, 370)]
-    ];
-    Promise.allSettled(importedHouseLoads.map(([, load]) => load || Promise.resolve(null))).then((results) => {
-      results.forEach((result, index) => {
-        const label = importedHouseLoads[index][0];
-        if (result.status === "fulfilled" && result.value) {
-          console.info("[" + label + "] User GLB loaded.");
-        } else {
-          console.error("[" + label + "] User GLB unavailable; no procedural replacement will be created.", result.reason || "");
-        }
-      });
-    });
+    // User buildings are streamed in by proximity after gameplay starts.
     for (let i=0;i<22;i++) {
       const side=i%2===0?-1:1, z=-500+Math.floor(i/2)*88+(i%3)*13;
       if(i%3===0) palm(side*43,z+12,0.75);
