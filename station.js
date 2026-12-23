@@ -18,6 +18,7 @@ window.BRO.Station = (() => {
     m.position.set(x, y, z);
     m.castShadow = true;
     m.receiveShadow = true;
+    m.userData.broSolid = true;
     parent.add(m);
     return m;
   }
@@ -25,6 +26,7 @@ window.BRO.Station = (() => {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, segments), material);
     m.position.set(x, y, z);
     m.castShadow = true;
+    m.userData.broSolid = true;
     parent.add(m);
     return m;
   }
@@ -96,6 +98,7 @@ window.BRO.Station = (() => {
     // Raised concrete slab, fascia, coping and tactile warning strip.
     const platformDeck = box(platform, length, 0.72, width, concrete, cx, top / 2, cz);
     platformDeck.userData.walkable = true;
+    platformDeck.userData.broSolid = true;
     box(platform, length + 0.4, 0.18, 0.18, edge, cx, top - 0.09, cz - width / 2 + 0.03);
     box(platform, length, 0.12, 0.52, yellow, cx, top + 0.07, cz - width / 2 + 0.43);
     for (let x = cx - length / 2 + 1; x < cx + length / 2 - 1; x += 1.35) {
@@ -171,10 +174,12 @@ window.BRO.Station = (() => {
       const ramp = box(platform, 5.5, 0.22, 2.6, concrete, x, 0.38, cz + 3.7);
       ramp.rotation.z = x < cx ? -0.08 : 0.08;
       ramp.userData.walkable = true;
+      ramp.userData.broSolid = true;
       // Four separate tread levels make the platform genuinely climbable.
       for (let i = 0; i < 4; i++) {
         const step = box(platform, 2.0, 0.18, 0.48, concrete, x, 0.09 + i * 0.18, cz + 1.4 + i * 0.5);
         step.userData.walkable = true;
+        step.userData.broSolid = true;
       }
     }
 
