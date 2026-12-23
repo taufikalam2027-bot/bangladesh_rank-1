@@ -35,6 +35,17 @@ window.BRO.WorldModels = {
     return root;
   },
 
+  replaceTrafficCargo(vehicles, sourceModel) {
+    if (!Array.isArray(vehicles) || !sourceModel) return;
+    vehicles.forEach((vehicle) => {
+      if (!vehicle || vehicle.kind !== "truck" || vehicle.importedModel) return;
+      const model = sourceModel.clone(true);
+      model.name = vehicle.mesh.name + "_UserGLB";
+      vehicle.mesh.add(model);
+      vehicle.importedModel = model;
+    });
+    console.info("[Traffic] Reused the supplied decorated truck GLB for traffic copies.");
+  },
   // Police pickup support remains here; house loaders now live in separate files.
   async loadPolicePickup(vehicle) {
     if (!vehicle || !vehicle.mesh || this.policeLoaded) return;
