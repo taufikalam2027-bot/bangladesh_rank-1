@@ -1,6 +1,6 @@
 window.BRO = window.BRO || {};
 window.BRO.HouseModelUtils = {
-  async load(scene, url, x, z, targetSize, objectName, logLabel) {
+  async load(scene, url, x, z, targetSize, objectName, logLabel, yaw = 0) {
     if (!url) {
       console.error("[" + logLabel + "] Model URL is missing.");
       return null;
@@ -33,6 +33,7 @@ window.BRO.HouseModelUtils = {
       const root = new THREE.Group();
       root.name = objectName;
       root.position.set(x, 0, z);
+      root.rotation.y = yaw;
       root.add(model);
 
       // Remove only the procedural fallback house nearest to this GLB.
