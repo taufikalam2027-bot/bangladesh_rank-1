@@ -212,11 +212,11 @@ window.BRO.Map = {
     // fetch -> fit -> add-to-scene flow as the decorated truck.
     // Keep reliable visible fallback buildings in the world while the original
     // Hugging Face GLBs download. Never leave the village empty if a host request fails.
-    [[-18,-12,1],[18,-12,2],[-26,42,3],[26,118,4],[-24,278,5],[25,370,6],[-25,-48,7]].forEach(([x,z,seed]) => house(x,z,seed));
+    [[-18,-12,1],[18,-12,2],[-26,42,3],[26,118,4],[-24,278,5],[25,370,6],[-16,-28,7]].forEach(([x,z,seed]) => house(x,z,seed));
     // Stage the supplied buildings one at a time. First test only the
     // apartment GLB at a visible roadside position near the starting camera.
     if (window.BRO.WorldModels) {
-      window.BRO.WorldModels.loadApartmentHouse(scene, -25, -48)
+      window.BRO.WorldModels.loadApartmentHouse(scene, -16, -28)
         .then((model) => {
           if (model) console.info("[HouseTest] Apartment building is visible in the starting area.");
         })
