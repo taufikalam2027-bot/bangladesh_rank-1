@@ -2,11 +2,20 @@ window.BRO = window.BRO || {};
 
 window.BRO.VehicleModels = {
   loaded: { bus: false, truck: false },
+  modelBytes: new Map(),
 
   async readModel(url) {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Model request failed: " + response.status + " " + url);
-    return response.arrayBuffer();
+    if (!this.modelBytes.has(url)) {
+      const request = fetch(url, { cache: "force-cache" }).then(async (response) => {
+        if (!response.ok) throw new Error("Model request failed: " + response.status + " " + url);
+        return response.arrayBuffer();
+      }).catch((error) => {
+        this.modelBytes.delete(url);
+        throw error;
+      });
+      this.modelBytes.set(url, request);
+    }
+    return this.modelBytes.get(url);
   },
 
   parse(bytes) {
