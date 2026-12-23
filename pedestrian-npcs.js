@@ -4,6 +4,8 @@ window.BRO.PedestrianNPCs = (() => {
   let scene = null;
   let walkers = [];
   let started = false;
+  const sites = [];
+  const pending = new Set();
 
   async function loadWalker(url, name, x, z, direction) {
     try {
@@ -60,12 +62,30 @@ window.BRO.PedestrianNPCs = (() => {
     started = true;
     scene = targetScene;
     const config = window.BRO.CONFIG || {};
-    loadWalker(config.rumiKarimModelUrl, "RumiKarimNPC", -15.5, -24, 1);
-    loadWalker(config.omarOnFireModelUrl, "OmarOnFireNPC", 15.5, 90, -1);
+    sites.push(
+      { url: config.rumiKarimModelUrl, name: "RumiKarimNPC", x: -15.5, z: -24, direction: 1 },
+      { url: config.omarOnFireModelUrl, name: "OmarOnFireNPC", x: 15.5, z: 90, direction: -1 }
+    );
   }
 
-  function update(deltaSeconds = 1 / 30) {
+  function loadNearest(position) {
+    if (!position || !scene || pending.size) return;
+    const next = sites
+      .filter(site => !site.loaded && !site.loading)
+      .map(site => ({ site, distance: Math.hypot(position.x - site.x, position.z - site.z) }))
+      .sort((a, b) => a.distance - b.distance)[0];
+    if (!next || next.distance > 28) return;
+    const site = next.site;
+    site.loading = true;
+    pending.add(site.name);
+    loadWalker(site.url, site.name, site.x, site.z, site.direction)
+      .then(walker => { site.loaded = Boolean(walker); })
+      .finally(() => { site.loading = false; pending.delete(site.name); });
+  }
+
+  function update(deltaSeconds = 1 / 30, playerPosition = null) {
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
+    loadNearest(playerPosition);
     walkers.forEach((walker) => {
       if (walker.mixer) walker.mixer.update(dt);
       if (!walker.walking) return;
