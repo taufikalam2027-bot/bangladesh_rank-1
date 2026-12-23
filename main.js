@@ -40,12 +40,34 @@
   const groundRay = new THREE.Raycaster();
   const groundDown = new THREE.Vector3(0, -1, 0);
   const walkableSurfaces = [];
-  scene.traverse((obj) => { if (obj.isMesh && obj.userData && obj.userData.walkable) walkableSurfaces.push(obj); });
-  function sampleGround(x, z, fromY) {
-    groundRay.set(new THREE.Vector3(x, Math.max(fromY + 4, 8), z), groundDown);
-    groundRay.far = 30;
+  const MAX_STEP_UP = 0.76;
+  const MAX_STEP_DOWN = 1.25;
+  let lastSurfaceRefresh = 0;
+
+  // Refresh while the world is running: station platforms, trainside assets and
+  // asynchronously loaded GLBs are added after the initial scene build.
+  function refreshWalkableSurfaces(force = false) {
+    const now = performance.now();
+    if (!force && now - lastSurfaceRefresh < 250) return;
+    walkableSurfaces.length = 0;
+    scene.traverse((obj) => {
+      if (obj.isMesh && obj.userData && obj.userData.walkable) walkableSurfaces.push(obj);
+    });
+    lastSurfaceRefresh = now;
+  }
+
+  function sampleGround(x, z, fromY, maxAbove = MAX_STEP_UP, maxBelow = MAX_STEP_DOWN) {
+    refreshWalkableSurfaces();
+    groundRay.set(new THREE.Vector3(x, Math.max(fromY + 5, 8), z), groundDown);
+    groundRay.far = 55;
     const hits = groundRay.intersectObjects(walkableSurfaces, false);
-    return hits.length ? hits[0].point.y : null;
+    let highest = null;
+    for (const hit of hits) {
+      const y = hit.point.y;
+      if (y > fromY + maxAbove || y < fromY - maxBelow) continue;
+      if (highest === null || y > highest) highest = y;
+    }
+    return highest;
   }
   const initialGround = sampleGround(player.mesh.position.x, player.mesh.position.z, 0);
   if (initialGround !== null) { groundY = initialGround; player.mesh.position.y = groundY; }
@@ -149,10 +171,13 @@
       if (keys["a"] || keys["arrowleft"]) target.rotation.y += 1.8 * dt;
       if (keys["d"] || keys["arrowright"]) target.rotation.y -= 1.8 * dt;
       if (onGround && moving) {
-        const nextY = sampleGround(player.mesh.position.x, player.mesh.position.z, groundY + 1.2);
-        if (nextY === null || nextY - groundY > 0.42) {
+        const nextY = sampleGround(player.mesh.position.x, player.mesh.position.z, groundY);
+        if (nextY === null || nextY - groundY > MAX_STEP_UP) {
           player.mesh.position.x = oldX;
           player.mesh.position.z = oldZ;
+        } else if (nextY - groundY < -MAX_STEP_DOWN) {
+          onGround = false;
+          velY = 0;
         } else {
           groundY = nextY;
           player.mesh.position.y = groundY;
@@ -171,8 +196,8 @@
         onGround = true;
       }
     } else if (!driving && onGround && !state.isFallen) {
-      const supportY = sampleGround(player.mesh.position.x, player.mesh.position.z, groundY + 0.5);
-      if (supportY !== null && Math.abs(supportY - groundY) <= 0.42) {
+      const supportY = sampleGround(player.mesh.position.x, player.mesh.position.z, groundY);
+      if (supportY !== null && Math.abs(supportY - groundY) <= MAX_STEP_UP) {
         groundY = supportY;
         player.mesh.position.y = groundY;
       }
