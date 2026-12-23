@@ -208,29 +208,25 @@ window.BRO.Map = {
       // Small veranda posts.
       [-w*0.32,w*0.32].forEach(dx=>add(new THREE.CylinderGeometry(0.07,0.07,2.3,7),mat(0xe0d5bd),x+dx,1.25,z-d/2-0.65,g));
     }
-    // Procedural village houses remain as fallbacks. Imported house GLBs are
-    // loaded by their dedicated files; only the apartment is enabled for this test.
-    [[-18,-12,1],[18,-12,2],[-26,42,3],[26,118,4],[-24,278,5],[25,370,6],[-16,-28,7]].forEach(([x,z,seed]) => house(x,z,seed));
-    // Start independent GLB downloads together; keep the procedural scene responsive.
+    // Procedural village houses remain as fallbacks until their matching GLBs load.
+    [[-18,-12,1],[18,-12,2],[-26,42,3],[26,118,4],[-24,278,5],[25,370,6],[-16,-28,7],[28,205,8]].forEach(([x,z,seed]) => house(x,z,seed));
+    // Load all three supplied house models concurrently; the fallback world stays playable.
     const importedHouseLoads = [
-      window.BRO.ApartmentBuilding
-        ? window.BRO.ApartmentBuilding.load(scene, -16, -28)
-        : Promise.resolve(null),
-      window.BRO.ColorfulHouse
-        ? window.BRO.ColorfulHouse.load(scene, 18, -12)
-        : Promise.resolve(null)
+      ["ApartmentBuilding", window.BRO.ApartmentBuilding && window.BRO.ApartmentBuilding.load(scene, -16, -28)],
+      ["ColorfulHouse", window.BRO.ColorfulHouse && window.BRO.ColorfulHouse.load(scene, 18, -12)],
+      ["ModernHouse", window.BRO.ModernHouse && window.BRO.ModernHouse.load(scene, 28, 205)]
     ];
-    Promise.allSettled(importedHouseLoads).then((results) => {
-      if (results[0].status === "fulfilled" && results[0].value) {
-        console.info("[HouseTest] Apartment building loaded.");
-      } else if (results[0].status === "rejected") {
-        console.error("[HouseTest] Apartment building loading failed:", results[0].reason);
-      }
-      if (results[1].status === "fulfilled" && results[1].value) {
-        console.info("[HouseTest] Colorful house loaded.");
-      } else if (results[1].status === "rejected") {
-        console.error("[HouseTest] Colorful house loading failed:", results[1].reason);
-      }
+    Promise.allSettled(importedHouseLoads.map(([, load]) => load || Promise.resolve(null))).then((results) => {
+      results.forEach((result, index) => {
+        const label = importedHouseLoads[index][0];
+        if (result.status === "fulfilled" && result.value) {
+          console.info("[" + label + "] Original GLB loaded.");
+        } else if (result.status === "rejected") {
+          console.error("[" + label + "] GLB loading failed:", result.reason);
+        } else {
+          console.warn("[" + label + "] GLB was not loaded; fallback remains visible.");
+        }
+      });
     });
     for (let i=0;i<22;i++) {
       const side=i%2===0?-1:1, z=-500+Math.floor(i/2)*88+(i%3)*13;
