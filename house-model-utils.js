@@ -21,6 +21,10 @@ window.BRO.HouseModelUtils = {
         if (!node.isMesh) return;
         node.castShadow = true;
         node.receiveShadow = true;
+        // Use authored interior floors/stairs as actual player support surfaces.
+        if (/(floor|stair|steps|platform|walkway|deck)/i.test(node.name || "")) {
+          node.userData.walkable = true;
+        }
         if (node.material) {
           const materials = Array.isArray(node.material) ? node.material : [node.material];
           materials.forEach((material) => {
