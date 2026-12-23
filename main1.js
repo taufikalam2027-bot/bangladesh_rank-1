@@ -1,126 +1,46 @@
-window.addEventListener("load", () => {
-  const state = window.BRO.state;
-  if (!state) return;
+²×hº×.¶Ø^•«-ãM4¡ÿ:÷fòµë›ØŠİ\ÙKœÚ]KšÙ^Kİ\ÙKœÚ]K›ØY
+NÂˆ™]\›ÂˆB‚ˆËÈH\šÙYXÛÜ˜]YXÚÈ[™ÛXÙHXÚİ\\™Hİ™X[YYÛˆ\›ØXÚ‚ˆYˆ
+\™\]Y\İYš\Ê‘XÛÜ˜]YXÚÈŠH	‰ˆ\İ[˜ÙJNLŠHŠHÂˆİ\\ÜÙ]›ØŠ‘XÛÜ˜]YXÚÈ‹\Ş[˜È
 
-  window.BRO.Character1.enhance(state.player);
-  window.BRO.Graphics1.initRain(state.scene);
-  window.BRO.Map2.buildWorldExpansion(state.scene);
-  window.BRO.Traffic1.init(state.scene);
-  if (window.BRO.PedestrianNPCs) window.BRO.PedestrianNPCs.init(state.scene);
-  if (window.BRO.Railway) window.BRO.Railway.build(state.scene);
-  if (window.BRO.Station) window.BRO.Station.build(state.scene);
-  window.BRO.Cheats1.init(state);
+HOˆÂˆÛÛœİXÚÓY\ÚH]ØZ]Ú[™İË”“Ë•™ZXÛS[Ù[Ë›ØYXÚÊİ]KœØÙ[™KNLŠNÂˆYˆ
+]XÚÓY\Ú
+H™]\›Âˆİ]KXÚÈHÈY\ÚˆXÚÓY\ÚÚY[Îˆ×KİY\š[™Îˆ[NÂˆÛÛœİÛİ\˜ÙS[Ù[HXÚÓY\Ú˜Ú[™[–ÌHXÚÓY\ÚÂˆÚ[™İË”“Ë•ÛÜ›[Ù[Ëœ™\XÙU˜Y™šXĞØ\™ÛÊÚ[™İË”“Ë•˜Y™šXÌKXÚÜËÛİ\˜ÙS[Ù[
+NÂˆÛÛœÛÛKš[™›Ê–Ğ\ÜÙ]İ™X[WHXÛÜ˜]YXÚÈ\È™XYKˆŠNÂˆJNÂˆ™]\›ÂˆB‚ˆYˆ
+›İÈHİ\Y]ˆN	‰ˆ\™\]Y\İYš\Ê”ÛXÙTXÚİ\ŠH	‰ˆ\İ[˜ÙJ‹ŒKMJHJHÂˆİ\\ÜÙ]›ØŠ”ÛXÙTXÚİ\‹
 
-  // Large GLBs are loaded one at a time, only when the player is near them.
-  const startedAt = performance.now();
-  const requested = new Set();
-  const houseSites = [
-    { key: "ColorfulHouse", x: 18, z: -12, load: () => window.BRO.ColorfulHouse.load(state.scene, 18, -12) },
-    { key: "ApartmentBuilding", x: -16, z: -28, load: () => window.BRO.ApartmentBuilding.load(state.scene, -16, -28) },
-    { key: "ModernHouse", x: 28, z: 205, load: () => window.BRO.ModernHouse.load(state.scene, 28, 205) },
-    { key: "FamilyEntertainment", x: 28, z: 370, load: () => window.BRO.FamilyEntertainment.load(state.scene, 28, 370) }
-  ];
-  let activeAssetJob = false;
-  let lastLoadErrorAt = 0;
+HOˆÂˆÛÛœİÛXÙHHÚ[™İË”“Ë•˜Y™šXÌKXÚÜË™š[™
+ˆOˆ‹šÚ[™OOHœÛXÙK\XÚİ\ŠNÂˆ™]\›ˆÚ[™İË”“Ë•ÛÜ›[Ù[Ë›ØYÛXÙTXÚİ\
+ÛXÙJNÂˆJNÂˆ™]\›ÂˆB‚ˆËÈ˜Z[ˆ[™Ú[™H[™H[]™[ˆØ\œšXYÙH[œİ[˜Ù\È\™HØYYÛ›H™X\ˆHİ][Û‹‚ˆYˆ
+›İÈHİ\Y]ˆN	‰ˆ\™\]Y\İYš\Ê”İ][Û•˜Z[ˆŠH	‰ˆ\İ[˜ÙJLN‹ŒJHÌ
+HÂˆİ\\ÜÙ]›ØŠ”İ][Û•˜Z[ˆ‹
 
-  function startAssetJob(key, job) {
-    if (activeAssetJob || requested.has(key)) return false;
-    activeAssetJob = true;
-    requested.add(key);
-    Promise.resolve().then(job).catch((error) => {
-      console.error("[AssetStream] " + key + " failed:", error);
-    }).finally(() => {
-      activeAssetJob = false;
-    });
-    return true;
-  }
+HOˆÚ[™İË”“Ë”˜Z[Ø^K™[œİ\™U˜Z[“ØYY
 
-  function runNearbyAssetLoads(now) {
-    if (activeAssetJob || now - startedAt < 7000) return;
-    const p = state.player.mesh.position;
-    const distance = (x, z) => Math.hypot(p.x - x, p.z - z);
+JNÂˆ™]\›ÂˆB‚ˆËÈ›ØYÚYHÚ\˜Xİ\ˆÓœÈ\™HØYYÛ›HÚ[ˆH^Y\ˆ\›ØXÚ\È[K‚ˆYˆ
+XXİ]™P\ÜÙ]›Øˆ	‰ˆ›İÈHİ\Y]ˆML	‰ˆÚ[™İË”“Ë”Y\İšX[“”ÜÊHÂˆÛÛœİœÔ™\]Y\İHÚ[™İË”“Ë”Y\İšX[“”ÜË›ØY™X\™\İ
+
+NÂˆYˆ
+œÔ™\]Y\İ
+HÂˆXİ]™P\ÜÙ]›ØˆHYNÂˆ›ÛZ\ÙKœ™\ÛÛ™JœÔ™\]Y\İ
+K˜Ø]Ú
+\œ›ÜˆOˆÛÛœÛÛK™\œ›ÜŠ–Ğ\ÜÙ]İ™X[WH”ÈØY˜Z[Yˆ‹\œ›ÜŠJBˆ™š[˜[J
 
-    // The bus is close to the starting point, but loads after the scene appears.
-    if (!requested.has("HanifBus") && distance(state.activeBus.mesh.position.x, state.activeBus.mesh.position.z) < 45) {
-      startAssetJob("HanifBus", () => window.BRO.VehicleModels.loadBus(state.activeBus));
-      return;
-    }
-
-    // Load one nearby building at a time; distant buildings wait until visited.
-    const house = houseSites
-      .filter(site => !requested.has(site.key))
-      .map(site => ({ site, distance: distance(site.x, site.z) }))
-      .sort((a, b) => a.distance - b.distance)[0];
-    if (house && house.distance < 95) {
-      startAssetJob(house.site.key, house.site.load);
-      return;
-    }
-
-    // The parked decorated truck and police pickup are streamed on approach.
-    if (!requested.has("DecoratedTruck") && distance(18, -26) < 26) {
-      startAssetJob("DecoratedTruck", async () => {
-        const truckMesh = await window.BRO.VehicleModels.loadTruck(state.scene, 18, -26);
-        if (!truckMesh) return;
-        state.truck = { mesh: truckMesh, wheels: [], steering: null };
-        const sourceModel = truckMesh.children[0] || truckMesh;
-        window.BRO.WorldModels.replaceTrafficCargo(window.BRO.Traffic1.trucks, sourceModel);
-        console.info("[AssetStream] Decorated truck is ready.");
-      });
-      return;
-    }
-
-    if (now - startedAt > 18000 && !requested.has("PolicePickup") && distance(6.1, 15) < 45) {
-      startAssetJob("PolicePickup", () => {
-        const police = window.BRO.Traffic1.trucks.find(v => v.kind === "police-pickup");
-        return window.BRO.WorldModels.loadPolicePickup(police);
-      });
-      return;
-    }
-
-    // Train engine and the eleven carriage instances are loaded only near the station.
-    if (now - startedAt > 18000 && !requested.has("StationTrain") && distance(118, 6.1) < 70) {
-      startAssetJob("StationTrain", () => window.BRO.Railway.ensureTrainLoaded());
-      return;
-    }
-
-    // Roadside character GLBs are loaded only when the player approaches them.
-    if (!activeAssetJob && now - startedAt > 15000 && window.BRO.PedestrianNPCs) {
-      const npcRequest = window.BRO.PedestrianNPCs.loadNearest(p);
-      if (npcRequest) {
-        activeAssetJob = true;
-        Promise.resolve(npcRequest).catch(error => console.error("[AssetStream] NPC load failed:", error))
-          .finally(() => { activeAssetJob = false; });
-      }
-    }
-  }
-
-  window.addEventListener("keydown", (e) => {
-    const k = e.key.toLowerCase();
-    if (k === "o" && state.activeBus.toggleDoor) state.activeBus.toggleDoor();
-    if (k === "r") window.BRO.Graphics1.toggleRain();
-  });
-
-  // Non-rendering world systems run at 30 Hz; no second full-speed RAF loop.
-  let previous = performance.now();
-  let accumulator = 0;
-  function tick(now) {
-    requestAnimationFrame(tick);
-    const elapsed = Math.min((now - previous) / 1000, 0.1);
-    previous = now;
-    accumulator += elapsed;
-    if (accumulator < 1 / 30) return;
-    const dt = Math.min(accumulator, 0.1);
-    accumulator = 0;
-
-    runNearbyAssetLoads(now);
-    window.BRO.Traffic1.update(state, dt);
-    if (window.BRO.PedestrianNPCs) window.BRO.PedestrianNPCs.update(dt);
-    const active = state.inBus ? state.activeBus.mesh :
-      state.inTruck && state.truck ? state.truck.mesh : state.player.mesh;
-    window.BRO.Graphics1.updateRain(active.position);
-    if (window.BRO.Railway) window.BRO.Railway.update(dt);
-    if (window.BRO.Bus2) window.BRO.Bus2.update(state.activeBus);
-    if (window.BRO.Runtime && window.BRO.Runtime.updateZones) window.BRO.Runtime.updateZones(now);
-  }
-  requestAnimationFrame(tick);
-});
+HOˆÈXİ]™P\ÜÙ]›ØˆH˜[ÙNÈJNÂˆBˆBˆB‚ˆÚ[™İË˜Y]™[\İ[™\ŠšÙ^YİÛˆ‹
+JHOˆÂˆÛÛœİÈHKšÙ^KÓİÙ\Ø\ÙJ
+NÂˆYˆ
+ÈOOH›Èˆ	‰ˆİ]K˜Xİ]™P\ËÙÙÛQÛÜŠHİ]K˜Xİ]™P\ËÙÙÛQÛÜŠ
+NÂˆYˆ
+ÈOOHœˆŠHÚ[™İË”“Ë‘Ü˜\XÜÌKÙÙÛT˜Z[Š
+NÂˆJNÂ‚ˆËÈ›Û‹\™[™\š[™ÈÛÜ›Ş\İ[\È[ˆ]ÌÈ›ÈÙXÛÛ™[\ÜYYQˆÛÜ‚ˆ]™]š[İ\ÈH\™›Ü›X[˜ÙK››İÊ
+NÂˆ]XØİ[][]ÜˆHÂˆ[˜İ[ÛˆXÚÊ›İÊHÂˆ™\]Y\İ[š[X][Û‘œ˜[YJXÚÊNÂˆÛÛœİ[\ÙYHX]›Z[Š
+›İÈH™]š[İ\ÊHÈLŒJNÂˆ™]š[İ\ÈH›İÎÂˆXØİ[][]Üˆ
+ÏH[\ÙYÂˆYˆ
+XØİ[][]ÜˆHÈÌ
+H™]\›ÂˆÛÛœİHX]›Z[ŠXØİ[][]Ü‹ŒJNÂˆXØİ[][]ÜˆHÂ‚ˆ[“™X\˜P\ÜÙ]ØYÊ›İÊNÂˆÚ[™İË”“Ë•˜Y™šXÌK\]Jİ]K
+NÂˆYˆ
+Ú[™İË”“Ë”Y\İšX[“”ÜÊHÚ[™İË”“Ë”Y\İšX[“”ÜË\]J
+NÂˆÛÛœİXİ]™HHİ]Kš[\ÈÈİ]K˜Xİ]™P\Ë›Y\Ú‚ˆİ]Kš[•XÚÈ	‰ˆİ]KXÚÈÈİ]KXÚË›Y\Úˆİ]Kœ^Y\‹›Y\ÚÂˆÚ[™İË”“Ë‘Ü˜\XÜÌK\]T˜Z[ŠXİ]™KœÜÚ][ÛŠNÂˆYˆ
+Ú[™İË”“Ë”˜Z[Ø^JHÚ[™İË”“Ë”˜Z[Ø^K\]J
+NÂˆYˆ
+Ú[™İË”“Ë\ÌŠHÚ[™İË”“Ë\Ì‹\]Jİ]K˜Xİ]™P\ÊNÂˆYˆ
+Ú[™İË”“Ë”[[YH	‰ˆÚ[™İË”“Ë”[[YK\]V›Û™\ÊHÚ[™İË”“Ë”[[YK\]V›Û™\Ê›İÊNÂˆBˆ™\]Y\İ[š[X][Û‘œ˜[YJXÚÊNÂŸJN

@@ -6,7 +6,10 @@ window.BRO.BuildingInteraction = (() => {
     let best = null;
     let bestDistance = maxDistance;
     buildings.forEach((building) => {
-      building.updateMatrixWorld(true);
+      const bounds = building.userData.broBounds || new THREE.Box3().setFromObject(building);
+      const closestX = Math.max(bounds.min.x, Math.min(position.x, bounds.max.x));
+      const closestZ = Math.max(bounds.min.z, Math.min(position.z, bounds.max.z));
+      if (Math.hypot(position.x - closestX, position.z - closestZ) > maxDistance + 1.5) return;
       (building.userData.broDoors || []).forEach((door) => {
         const worldPosition = new THREE.Vector3();
         door.getWorldPosition(worldPosition);
@@ -32,8 +35,7 @@ window.BRO.BuildingInteraction = (() => {
   function update(playerPosition) {
     const buildings = window.BRO.Buildings || [];
     buildings.forEach((building) => {
-      building.updateMatrixWorld(true);
-      const bounds = new THREE.Box3().setFromObject(building);
+      const bounds = building.userData.broBounds || new THREE.Box3().setFromObject(building);
       const inside = playerPosition.x > bounds.min.x + 0.35 &&
         playerPosition.x < bounds.max.x - 0.35 &&
         playerPosition.z > bounds.min.z + 0.35 &&
