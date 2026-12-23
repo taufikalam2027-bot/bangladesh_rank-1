@@ -11,6 +11,7 @@ window.addEventListener("load", () => {
     window.BRO.WorldModels.loadPolicePickup(police);
   }
   if (window.BRO.Railway) window.BRO.Railway.build(state.scene);
+  if (window.BRO.Station) window.BRO.Station.build(state.scene);
   window.BRO.Cheats1.init(state);
 
   window.addEventListener("keydown", (e) => {
