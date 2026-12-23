@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/models/apartment-building.glb",
+      "destination": "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/apartment%20building%203d%20model.glb"
+    }
+  ]
+}
