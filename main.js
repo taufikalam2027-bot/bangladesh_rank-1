@@ -294,6 +294,9 @@
       healthHud.textContent = "HEALTH • " + Math.round(state.health) + "%";
       lastHudUpdate = hudNow;
     }
+    if (window.BRO.BuildingInteraction) {
+      window.BRO.BuildingInteraction.update(player.mesh.position);
+    }
     if (!state.isFallen) player.update(dt, moving && !driving, false);
 
     const camOffset = new THREE.Vector3(
