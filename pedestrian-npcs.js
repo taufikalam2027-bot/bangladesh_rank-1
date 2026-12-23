@@ -74,18 +74,17 @@ window.BRO.PedestrianNPCs = (() => {
       .filter(site => !site.loaded && !site.loading)
       .map(site => ({ site, distance: Math.hypot(position.x - site.x, position.z - site.z) }))
       .sort((a, b) => a.distance - b.distance)[0];
-    if (!next || next.distance > 28) return;
+    if (!next || next.distance > 28) return null;
     const site = next.site;
     site.loading = true;
     pending.add(site.name);
-    loadWalker(site.url, site.name, site.x, site.z, site.direction)
-      .then(walker => { site.loaded = Boolean(walker); })
+    return loadWalker(site.url, site.name, site.x, site.z, site.direction)
+      .then(walker => { site.loaded = Boolean(walker); return walker; })
       .finally(() => { site.loading = false; pending.delete(site.name); });
   }
 
-  function update(deltaSeconds = 1 / 30, playerPosition = null) {
+  function update(deltaSeconds = 1 / 30) {
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
-    loadNearest(playerPosition);
     walkers.forEach((walker) => {
       if (walker.mixer) walker.mixer.update(dt);
       if (!walker.walking) return;
@@ -95,5 +94,5 @@ window.BRO.PedestrianNPCs = (() => {
     });
   }
 
-  return { init, update, get walkers() { return walkers; } };
+  return { init, update, loadNearest, get walkers() { return walkers; } };
 })();
