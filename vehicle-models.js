@@ -22,11 +22,16 @@ window.BRO.VehicleModels = {
     if (url) this.modelBytes.delete(url);
   },
 
-  parse(bytes) {
+  parseAsset(bytes) {
     return new Promise((resolve, reject) => {
       if (!THREE.GLTFLoader) return reject(new Error("GLTFLoader is not available."));
-      new THREE.GLTFLoader().parse(bytes, "", (gltf) => resolve(gltf.scene), reject);
+      new THREE.GLTFLoader().parse(bytes, "", resolve, reject);
     });
+  },
+
+  async parse(bytes) {
+    const gltf = await this.parseAsset(bytes);
+    return gltf.scene;
   },
 
   fitModel(root, targetLength) {
