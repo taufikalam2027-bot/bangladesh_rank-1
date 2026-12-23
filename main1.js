@@ -7,6 +7,10 @@ window.addEventListener("load", () => {
   window.BRO.Map2.buildWorldExpansion(state.scene);
   window.BRO.Traffic1.init(state.scene);
   if (window.BRO.WorldModels) {
+    if (state.truck && state.truck.mesh) {
+      const suppliedTruckModel = state.truck.mesh.children[0] || state.truck.mesh;
+      window.BRO.WorldModels.replaceTrafficCargo(window.BRO.Traffic1.trucks, suppliedTruckModel);
+    }
     const police = window.BRO.Traffic1.trucks.find(v => v.kind === "police-pickup");
     window.BRO.WorldModels.loadPolicePickup(police);
   }
