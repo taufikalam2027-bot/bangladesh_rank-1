@@ -290,10 +290,14 @@ window.BRO.Railway = (() => {
   }
 
   function setTrainApproaching(active) {
-    warningActive = Boolean(active);
+    const next = Boolean(active);
+    if (next === warningActive) return;
+    warningActive = next;
     if (warningActive) {
-      // Start the warning system immediately; gates animate down in update().
+      // Start the warning system only on the approach transition, not each frame.
       ensureAudio();
+      bellTimer = 0;
+    } else {
       bellTimer = 0;
     }
   }
