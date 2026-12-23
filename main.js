@@ -2,7 +2,8 @@
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 600);
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.1));
+  // Keep fill-rate and memory use modest on integrated graphics and laptops.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
   renderer.setSize(window.innerWidth, window.innerHeight);
   document.body.appendChild(renderer.domElement);
 
@@ -80,6 +81,7 @@
   window.addEventListener("keyup", (e) => (keys[e.key.toLowerCase()] = false));
 
   const clock = new THREE.Clock();
+  let lastHudUpdate = 0;
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
@@ -177,6 +179,7 @@
     } else if (performance.now() - state.lastDamageAt > 2200 && state.health < 100) {
       state.health = Math.min(100, state.health + 7 * dt);
     }
+    const hudNow = performance.now();
     let healthHud = document.getElementById("bro-health-readout");
     if (!healthHud) {
       healthHud = document.createElement("div");
@@ -184,7 +187,10 @@
       healthHud.style.cssText = "position:fixed;right:20px;top:92px;z-index:12;padding:9px 13px;border-radius:9px;background:rgba(8,14,20,.76);border-left:3px solid #dc6262;color:#fff;font:600 14px Segoe UI,sans-serif;pointer-events:none";
       document.body.appendChild(healthHud);
     }
-    healthHud.textContent = "HEALTH • " + Math.round(state.health) + "%";
+    if (hudNow - lastHudUpdate > 150) {
+      healthHud.textContent = "HEALTH • " + Math.round(state.health) + "%";
+      lastHudUpdate = hudNow;
+    }
     if (!state.isFallen) player.update(dt, moving && !driving, false);
 
     const camOffset = new THREE.Vector3(
@@ -205,7 +211,10 @@
         document.body.appendChild(speedReadout);
       }
       const speed = isAnyTruck ? state.truckSpeed : state.busSpeed;
-      speedReadout.textContent = (isAnyTruck ? "TRUCK • " : "BUS • ") + Math.round(Math.abs(speed) * 3.6) + " km/h";
+      if (hudNow - lastHudUpdate > 150) {
+        speedReadout.textContent = (isAnyTruck ? "TRUCK • " : "BUS • ") + Math.round(Math.abs(speed) * 3.6) + " km/h";
+        lastHudUpdate = hudNow;
+      }
     } else {
       const speedReadout = document.getElementById("bro-speed-readout");
       if (speedReadout) speedReadout.remove();
