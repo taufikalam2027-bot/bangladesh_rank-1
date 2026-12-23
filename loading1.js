@@ -49,7 +49,8 @@ const custom=[cfg.firstSlide].concat(Array.isArray(cfg.threeSlides)?cfg.threeSli
 for(const src of custom){let im=new Image();im.src=src;await new Promise(r=>{im.onload=r;im.onerror=r});if(im.naturalWidth){ctx.clearRect(0,0,W,H);ctx.drawImage(im,0,0,W,H);await wait(2400)}}
 kicker.textContent="";title.textContent="BANGLADESH RANK ONE";sub.textContent="LOADING THE OPEN WORLD...";let t0=performance.now();
 await new Promise(resolve=>{function tick(now){let p=Math.min(100,(now-t0)/1500*100);fill.style.width=p+"%";sub.textContent="LOADING THE OPEN WORLD...  "+Math.floor(p)+"%";if(p<100)requestAnimationFrame(tick);else resolve()}requestAnimationFrame(tick)});
-sub.textContent="LOADING PLAYER CHARACTER...";if(window.BRO&&window.BRO.characterReady){let characterTimer;await Promise.race([window.BRO.characterReady,new Promise(resolve=>{characterTimer=setTimeout(resolve,9000)})]);clearTimeout(characterTimer);}\nlet hud=document.getElementById("hud");if(hud)hud.style.display="block";overlay.style.transition="transform .9s cubic-bezier(.76,0,.24,1)";overlay.style.transform="translateY(105%)";await wait(920);overlay.style.display="none";
+sub.textContent="LOADING PLAYER CHARACTER...";if(window.BRO&&window.BRO.characterReady){let characterTimer;await Promise.race([window.BRO.characterReady,new Promise(resolve=>{characterTimer=setTimeout(resolve,9000)})]);clearTimeout(characterTimer);}
+let hud=document.getElementById("hud");if(hud)hud.style.display="block";overlay.style.transition="transform .9s cubic-bezier(.76,0,.24,1)";overlay.style.transform="translateY(105%)";await wait(920);overlay.style.display="none";
 }
 play();
 })();
