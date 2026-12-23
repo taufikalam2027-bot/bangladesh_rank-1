@@ -208,17 +208,13 @@ window.BRO.Map = {
       // Small veranda posts.
       [-w*0.32,w*0.32].forEach(dx=>add(new THREE.CylinderGeometry(0.07,0.07,2.3,7),mat(0xe0d5bd),x+dx,1.25,z-d/2-0.65,g));
     }
-    // Load only the user's original modern-house GLB first, using the same
-    // fetch -> fit -> add-to-scene flow as the decorated truck.
-    // Keep reliable visible fallback buildings in the world while the original
-    // Hugging Face GLBs download. Never leave the village empty if a host request fails.
+    // Procedural village houses remain as fallbacks. Imported house GLBs are
+    // loaded by their dedicated files; only the apartment is enabled for this test.
     [[-18,-12,1],[18,-12,2],[-26,42,3],[26,118,4],[-24,278,5],[25,370,6],[-16,-28,7]].forEach(([x,z,seed]) => house(x,z,seed));
-    // Stage the supplied buildings one at a time. First test only the
-    // apartment GLB at a visible roadside position near the starting camera.
-    if (window.BRO.WorldModels) {
-      window.BRO.WorldModels.loadApartmentHouse(scene, -16, -28)
+    if (window.BRO.ApartmentBuilding) {
+      window.BRO.ApartmentBuilding.load(scene, -16, -28)
         .then((model) => {
-          if (model) console.info("[HouseTest] Apartment building is visible in the starting area.");
+          if (model) console.info("[HouseTest] Apartment building loaded from apartment-building.js.");
         })
         .catch((err) => console.error("[HouseTest] Apartment building failed:", err));
     }
