@@ -62,8 +62,8 @@ window.BRO.WorldModels = {
       this.policeLoaded = true;
       console.info("Loaded original police pickup GLB.");
     } catch (error) {
-      vehicle.mesh.visible = false;
-      console.error("Police pickup GLB failed; no backup vehicle model will be shown.", error);
+      // Keep the existing in-world police pickup as a backup if the uploaded GLB cannot load.
+      console.error("Police pickup GLB failed; keeping the existing vehicle.", error);
     }
   }
 };
