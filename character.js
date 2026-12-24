@@ -104,7 +104,10 @@ window.BRO = window.BRO || {};
         add(find("right", "lowerArm"), "rightElbow", 0.16, "x");
         add(find("left", "foot"), "leftFoot", 0.12, "z");
         add(find("right", "foot"), "rightFoot", 0.12, "z");
-        return proceduralBones.length >= 2;
+        const hasBothUpperLegs =
+          proceduralBones.some((entry) => entry.key === "leftLeg") &&
+          proceduralBones.some((entry) => entry.key === "rightLeg");
+        return hasBothUpperLegs;
       }
 
       function updateProceduralWalk(dt, moving, running) {
@@ -149,7 +152,7 @@ window.BRO = window.BRO || {};
         }
 
         // Load the animated walking model afterward; the standing player stays visible meanwhile.
-        const walkResult = await loadGLTF(config.indianManWalkModelUrl)
+        const walkResult = await loadGLTF(config.zanZaminWalkModelUrl)
           .then((gltf) => ({ gltf, error: null }))
           .catch((error) => ({ gltf: null, error }));
 
