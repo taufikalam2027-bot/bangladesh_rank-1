@@ -27,14 +27,14 @@ window.BRO.Railway = (() => {
   let built = false;
   let trainConsist = null;
   let trainLoadPromise = null;
-  let trainHeadX = TRACK.startX - 150;
+  let trainHeadX = TRACK.startX;
   let trainStopped = false;
   let stationDwell = 0;
   let stationApproachAnnounced = false;
   let stationArrivalAnnounced = false;
   let stationDepartureAnnounced = false;
   const TRAIN = Object.freeze({
-    speed: 15,
+    speed: 22,
     stationX: 145,
     dwellSeconds: 7,
     engineLength: 11.5,
@@ -241,7 +241,7 @@ window.BRO.Railway = (() => {
       });
 
       trainConsist = consist;
-      trainHeadX = TRACK.startX - 150;
+      trainHeadX = TRACK.startX;
       consist.position.set(trainHeadX, 0, TRACK.centerZ);
       scene.add(consist);
       console.info("[Railway] Separate diesel engine and 11 carriages loaded on approach.");
