@@ -102,6 +102,19 @@ window.addEventListener("load", () => {
       return;
     }
 
+    // Start the automatic train sequence as soon as the railway, station and nearby walkers are ready.
+    // Load it before optional houses and distant traffic so the engine and eleven coaches appear promptly.
+    if (
+      now - startedAt > 18000 &&
+      !requested.has("StationTrain") &&
+      requested.has("RailwayTrack") &&
+      requested.has("StationModel") &&
+      distance(118, 6.1) < 260
+    ) {
+      startAssetJob("StationTrain", () => window.BRO.Railway.ensureTrainLoaded());
+      return;
+    }
+
     // Load one nearby building at a time; distant buildings wait until visited.
     const house = houseSites
       .filter(site => !requested.has(site.key) && (retryAfter.get(site.key) || 0) <= now)
@@ -130,18 +143,6 @@ window.addEventListener("load", () => {
         const police = window.BRO.Traffic1.trucks.find(v => v.kind === "police-pickup");
         return window.BRO.WorldModels.loadPolicePickup(police);
       });
-      return;
-    }
-
-    // Train engine and the eleven carriage instances are loaded only near the station.
-    if (
-      now - startedAt > 18000 &&
-      !requested.has("StationTrain") &&
-      requested.has("RailwayTrack") &&
-      requested.has("StationModel") &&
-      distance(118, 6.1) < 260
-    ) {
-      startAssetJob("StationTrain", () => window.BRO.Railway.ensureTrainLoaded());
       return;
     }
 
