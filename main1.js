@@ -72,9 +72,32 @@ window.addEventListener("load", () => {
     if (activeAssetJob || now - startedAt < 7000) return;
     const p = state.player.mesh.position;
     const distance = (x, z) => Math.hypot(p.x - x, p.z - z);
+    const stationDistance = distance(118, 6.1);
 
-    // The bus is close to the starting point, but loads after the scene appears.
-    if (!requested.has("HanifBus") && distance(state.activeBus.mesh.position.x, state.activeBus.mesh.position.z) < 45) {
+    // Load the user's rail segment first, then the station building, one large GLB at a time.
+    if (!requested.has("RailwayTrack") && stationDistance < 260 && window.BRO.Railway) {
+      startAssetJob("RailwayTrack", () => window.BRO.Railway.ensureTrackLoaded());
+      return;
+    }
+    if (!requested.has("StationModel") && stationDistance < 260 && window.BRO.Station) {
+      startAssetJob("StationModel", () => window.BRO.Station.ensureModelLoaded());
+      return;
+    }
+
+    // Pedestrians are small compared with the environment GLBs; stream them early so the roadside is populated.
+    if (now - startedAt > 9000 && window.BRO.PedestrianNPCs) {
+      const npcRequest = window.BRO.PedestrianNPCs.loadNearest(p);
+      if (npcRequest) {
+        activeAssetJob = true;
+        Promise.resolve(npcRequest)
+          .catch(error => console.error("[AssetStream] Pedestrian load failed:", error))
+          .finally(() => { activeAssetJob = false; });
+        return;
+      }
+    }
+
+    // The bus stays in the road lane, well clear of the east-west rail crossing.
+    if (!requested.has("HanifBus") && distance(state.activeBus.mesh.position.x, state.activeBus.mesh.position.z) < 80) {
       startAssetJob("HanifBus", () => window.BRO.VehicleModels.loadBus(state.activeBus));
       return;
     }
