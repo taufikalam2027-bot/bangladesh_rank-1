@@ -1,41 +1,51 @@
 window.BRO = window.BRO || {};
 
 (() => {
-  const MODEL_URL = (window.BRO.CONFIG && window.BRO.CONFIG.walkingCharacterModelUrl) || "https://threejs.org/examples/models/gltf/Xbot.glb";
+  const config = window.BRO.CONFIG || {};
+  const MODEL_URLS = [...new Set([
+    config.indianManModelUrl,
+    config.walkingCharacterModelUrl,
+    "https://threejs.org/examples/models/gltf/Xbot.glb"
+  ].filter(Boolean))];
+
   let sharedLoad = null;
   let cachedGltf = null;
-  let loadError = null;
 
-  // Start downloading during the intro/loading screen, not after gameplay begins.
-  function preload() {
-    if (cachedGltf) return Promise.resolve(cachedGltf);
-    if (sharedLoad) return sharedLoad;
-    sharedLoad = new Promise((resolve, reject) => {
+  function loadModelAt(index) {
+    if (index >= MODEL_URLS.length) {
+      return Promise.reject(new Error("No player character model URL could be loaded."));
+    }
+    return new Promise((resolve, reject) => {
       if (!window.THREE || !THREE.GLTFLoader) {
-        reject(new Error("GLTFLoader is not available"));
+        reject(new Error("GLTFLoader is not available."));
         return;
       }
       const loader = new THREE.GLTFLoader();
       loader.setCrossOrigin("anonymous");
       loader.load(
-        MODEL_URL,
+        MODEL_URLS[index],
         (gltf) => {
           cachedGltf = gltf;
+          console.info("[Player] Character model loaded:", MODEL_URLS[index]);
           resolve(gltf);
         },
         undefined,
         (error) => {
-          loadError = error;
-          sharedLoad = null;
-          reject(error);
+          console.warn("[Player] Character model URL failed; trying fallback:", MODEL_URLS[index], error);
+          loadModelAt(index + 1).then(resolve).catch(reject);
         }
       );
     });
+  }
+
+  function preload() {
+    if (cachedGltf) return Promise.resolve(cachedGltf);
+    if (!sharedLoad) sharedLoad = loadModelAt(0);
     return sharedLoad;
   }
 
   window.BRO.characterReady = preload().catch((error) => {
-    console.error("[Player] Indian Man model preload failed:", error);
+    console.error("[Player] All character model URLs failed; using the built-in fallback.", error);
     return null;
   });
 
@@ -46,7 +56,6 @@ window.BRO = window.BRO || {};
       root.position.set(4, 0, 12);
       scene.add(root);
 
-      // Lightweight fallback keeps the player visible if the remote asset fails.
       const fallback = new THREE.Group();
       fallback.name = "PlayerFallback";
       const skin = new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.72 });
@@ -68,43 +77,41 @@ window.BRO = window.BRO || {};
       const rightArm = leftArm.clone();
       rightArm.position.x = 0.48;
       fallback.add(torso, head, hair, leftLeg, rightLeg, leftArm, rightArm);
-      fallback.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      fallback.traverse((obj) => {
+        if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; }
+      });
       root.add(fallback);
 
       let mixer = null;
       let imported = null;
       let walkAction = null;
       let idleAction = null;
-      let walkTime = 0;
+      let staticMotionTime = 0;
+      let isStaticModel = false;
 
       function installModel(gltf) {
-        if (!gltf || imported) return;
-        if (!gltf.animations || !gltf.animations.length) {
-          console.warn("[Player] Character asset has no animation clips; keeping the articulated fallback.");
-          return;
-        }
+        if (!gltf || !gltf.scene || imported) return;
         const model = gltf.scene;
-        model.name = "AnimatedPlayerCharacter";
+        model.name = "IndianManPlayerModel";
         model.traverse((obj) => {
-          if (obj.isMesh) {
-            obj.castShadow = true;
-            obj.receiveShadow = true;
-            if (obj.material) {
-              const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
-              materials.forEach(material => {
-                material.metalness = Math.min(material.metalness || 0, 0.18);
-                material.needsUpdate = true;
-              });
-            }
+          if (!obj.isMesh) return;
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+          obj.frustumCulled = true;
+          if (obj.material) {
+            const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+            materials.forEach((material) => {
+              material.metalness = Math.min(material.metalness || 0, 0.18);
+              material.needsUpdate = true;
+            });
           }
         });
 
-        // Normalize to a human-sized height while preserving the source model proportions.
+        model.updateMatrixWorld(true);
         const bounds = new THREE.Box3().setFromObject(model);
-        const size = new THREE.Vector3();
-        bounds.getSize(size);
-        const height = Math.max(size.y, 0.001);
-        model.scale.setScalar(1.78 / height);
+        const size = bounds.getSize(new THREE.Vector3());
+        model.scale.setScalar(1.78 / Math.max(size.y, 0.001));
+        model.updateMatrixWorld(true);
         const normalizedBounds = new THREE.Box3().setFromObject(model);
         const center = new THREE.Vector3();
         normalizedBounds.getCenter(center);
@@ -112,38 +119,37 @@ window.BRO = window.BRO || {};
         model.position.z -= center.z;
         model.position.y -= normalizedBounds.min.y;
 
-        // The rigged character replaces the fallback only after a usable animation is confirmed.
         root.remove(fallback);
         root.add(model);
         imported = model;
+        isStaticModel = !Array.isArray(gltf.animations) || gltf.animations.length === 0;
 
-        if (gltf.animations && gltf.animations.length) {
+        if (!isStaticModel) {
           mixer = new THREE.AnimationMixer(model);
           const clips = gltf.animations;
-          const walkClip = clips.find(c => /walk/i.test(c.name)) || clips.find(c => /run|move/i.test(c.name)) || clips[0];
-          const idleClip = clips.find(c => /idle|stand|wait/i.test(c.name));
+          const walkClip = clips.find((clip) => /walk/i.test(clip.name)) ||
+            clips.find((clip) => /run|move/i.test(clip.name)) || clips[0];
+          const idleClip = clips.find((clip) => /idle|stand|wait/i.test(clip.name));
           if (walkClip) {
             walkAction = mixer.clipAction(walkClip);
-            walkAction.enabled = true;
             walkAction.setEffectiveWeight(0);
             walkAction.setLoop(THREE.LoopRepeat, Infinity);
-            walkAction.timeScale = 1.0;
             walkAction.play();
           }
           if (idleClip && idleClip !== walkClip) {
             idleAction = mixer.clipAction(idleClip);
-            idleAction.enabled = true;
             idleAction.setEffectiveWeight(1);
             idleAction.setLoop(THREE.LoopRepeat, Infinity);
             idleAction.play();
           }
+        } else {
+          console.info("[Player] Indian-man GLB has no clips; applying subtle movement motion.");
         }
-        console.info("[Player] Indian Man GLB is ready.");
+        console.info("[Player] Indian Man is now the active player character.");
       }
 
-      // Reuse the preload promise: no second network request and no late start-up fetch.
       window.BRO.characterReady.then(installModel).catch((error) => {
-        console.error("[Player] Keeping fallback character:", error || loadError);
+        console.error("[Player] Keeping built-in player fallback:", error);
       });
 
       return {
@@ -153,12 +159,16 @@ window.BRO = window.BRO || {};
             if (walkAction) walkAction.setEffectiveWeight(moving ? 1 : 0);
             if (idleAction) idleAction.setEffectiveWeight(moving ? 0 : 1);
             mixer.update(dt);
-          } else {
-            walkTime += dt * 9;
-            fallback.children[3].rotation.x = moving ? Math.sin(walkTime) * 0.55 : fallback.children[3].rotation.x * 0.82;
-            fallback.children[4].rotation.x = moving ? -Math.sin(walkTime) * 0.55 : fallback.children[4].rotation.x * 0.82;
-            fallback.children[5].rotation.x = moving ? -Math.sin(walkTime) * 0.35 : fallback.children[5].rotation.x * 0.82;
-            fallback.children[6].rotation.x = moving ? Math.sin(walkTime) * 0.35 : fallback.children[6].rotation.x * 0.82;
+          } else if (isStaticModel && imported) {
+            staticMotionTime += dt * (moving ? 9 : 1.5);
+            imported.position.y = moving ? Math.abs(Math.sin(staticMotionTime)) * 0.045 : 0;
+            imported.rotation.z = moving ? Math.sin(staticMotionTime) * 0.018 : 0;
+          } else if (!imported) {
+            staticMotionTime += dt * 9;
+            fallback.children[3].rotation.x = moving ? Math.sin(staticMotionTime) * 0.55 : fallback.children[3].rotation.x * 0.82;
+            fallback.children[4].rotation.x = moving ? -Math.sin(staticMotionTime) * 0.55 : fallback.children[4].rotation.x * 0.82;
+            fallback.children[5].rotation.x = moving ? -Math.sin(staticMotionTime) * 0.35 : fallback.children[5].rotation.x * 0.82;
+            fallback.children[6].rotation.x = moving ? Math.sin(staticMotionTime) * 0.35 : fallback.children[6].rotation.x * 0.82;
           }
         }
       };

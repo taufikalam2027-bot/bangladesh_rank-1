@@ -3,17 +3,16 @@ window.BRO = window.BRO || {};
 window.BRO.PedestrianNPCs = (() => {
   let scene = null;
   let started = false;
-  let prototypePromise = null;
-  let characterPrototype = null;
-  let animationClips = [];
   const walkers = [];
   const pending = new Set();
+  const prototypePromises = new Map();
+  const prototypeCache = new Map();
   const WALKER_BOUNDS = 34;
 
   const sites = [
-    { name: "RoadsideWalker_01", x: -11.2, z: -25, direction: 1 },
-    { name: "RoadsideWalker_02", x: 11.2, z: 42, direction: -1 },
-    { name: "RoadsideWalker_03", x: -11.2, z: 112, direction: 1 },
+    { name: "ZanZamin_RoadsideNPC", x: -11.2, z: -25, direction: 1, modelKey: "zanZaminModelUrl" },
+    { name: "RumiKarim_RoadsideNPC", x: 11.2, z: 42, direction: -1, modelKey: "rumiKarimModelUrl" },
+    { name: "OmarOnFire_RoadsideNPC", x: -11.2, z: 112, direction: 1, modelKey: "omarOnFireModelUrl" },
     { name: "RoadsideWalker_04", x: 11.2, z: 188, direction: -1 },
     { name: "RoadsideWalker_05", x: -11.2, z: 278, direction: 1 },
     { name: "RoadsideWalker_06", x: 11.2, z: 365, direction: -1 },
@@ -23,27 +22,27 @@ window.BRO.PedestrianNPCs = (() => {
     { name: "RoadsideWalker_10", x: 11.2, z: 525, direction: -1 }
   ];
 
-  async function loadPrototype() {
-    if (characterPrototype) return characterPrototype;
-    if (prototypePromise) return prototypePromise;
-    const url = (window.BRO.CONFIG || {}).walkingCharacterModelUrl;
-    if (!url || !window.BRO.VehicleModels) throw new Error("Animated pedestrian model is not configured.");
+  function cloneModel(model) {
+    return THREE.SkeletonUtils ? THREE.SkeletonUtils.clone(model) : model.clone(true);
+  }
 
-    prototypePromise = (async () => {
+  async function loadPrototype(url) {
+    if (!url) throw new Error("Pedestrian model URL is not configured.");
+    if (prototypeCache.has(url)) return prototypeCache.get(url);
+    if (prototypePromises.has(url)) return prototypePromises.get(url);
+
+    const promise = (async () => {
       const bytes = await window.BRO.VehicleModels.readModel(url);
       const gltf = await window.BRO.VehicleModels.parseAsset(bytes);
       window.BRO.VehicleModels.releaseModel(url);
-      if (!gltf.animations || !gltf.animations.length) {
-        throw new Error("The pedestrian model has no skeletal animation clips.");
-      }
+      if (!gltf || !gltf.scene) throw new Error("Pedestrian GLB has no scene.");
 
       const model = gltf.scene;
-      model.name = "AnimatedPedestrianPrototype";
+      model.name = "PedestrianPrototype";
       model.updateMatrixWorld(true);
       let bounds = new THREE.Box3().setFromObject(model);
       const size = bounds.getSize(new THREE.Vector3());
-      const scale = 1.78 / Math.max(size.y, 0.001);
-      model.scale.multiplyScalar(scale);
+      model.scale.multiplyScalar(1.78 / Math.max(size.y, 0.001));
       model.updateMatrixWorld(true);
       bounds = new THREE.Box3().setFromObject(model);
       const center = bounds.getCenter(new THREE.Vector3());
@@ -57,26 +56,39 @@ window.BRO.PedestrianNPCs = (() => {
         object.frustumCulled = true;
       });
 
-      characterPrototype = model;
-      animationClips = gltf.animations;
-      console.info("[NPC] Rigged walking character ready.", animationClips.map(clip => clip.name));
-      return characterPrototype;
+      const prototype = { model, animations: Array.isArray(gltf.animations) ? gltf.animations : [] };
+      prototypeCache.set(url, prototype);
+      return prototype;
     })().catch((error) => {
-      prototypePromise = null;
-      console.error("[NPC] Animated character model failed:", error);
+      prototypePromises.delete(url);
       throw error;
     });
-
-    return prototypePromise;
+    prototypePromises.set(url, promise);
+    return promise;
   }
 
   async function loadWalker(site) {
     try {
-      const prototype = await loadPrototype();
-      const model = THREE.SkeletonUtils
-        ? THREE.SkeletonUtils.clone(prototype)
-        : prototype.clone(true);
-      model.name = site.name + "_Rig";
+      const config = window.BRO.CONFIG || {};
+      const customUrl = site.modelKey ? config[site.modelKey] : null;
+      const urls = [...new Set([customUrl, config.walkingCharacterModelUrl].filter(Boolean))];
+      let prototype = null;
+      let loadedUrl = null;
+      let lastError = null;
+      for (const url of urls) {
+        try {
+          prototype = await loadPrototype(url);
+          loadedUrl = url;
+          break;
+        } catch (error) {
+          lastError = error;
+          console.warn("[NPC] Custom roadside model failed; trying the shared walker model.", site.name, error);
+        }
+      }
+      if (!prototype) throw lastError || new Error("No roadside model could be loaded.");
+
+      const model = cloneModel(prototype.model);
+      model.name = site.name + "_Model";
       const root = new THREE.Group();
       root.name = site.name;
       root.position.set(site.x, 0, site.z);
@@ -84,26 +96,23 @@ window.BRO.PedestrianNPCs = (() => {
       root.add(model);
       scene.add(root);
 
-      const mixer = new THREE.AnimationMixer(model);
-      const walkClip =
-        animationClips.find(clip => /walk/i.test(clip.name)) ||
-        animationClips.find(clip => /run|move/i.test(clip.name)) ||
-        animationClips[0];
-      const walkAction = mixer.clipAction(walkClip);
-      walkAction.setLoop(THREE.LoopRepeat, Infinity);
-      walkAction.timeScale = 0.88;
-      walkAction.play();
+      let mixer = null;
+      if (prototype.animations.length) {
+        mixer = new THREE.AnimationMixer(model);
+        const walkClip = prototype.animations.find((clip) => /walk/i.test(clip.name)) ||
+          prototype.animations.find((clip) => /run|move/i.test(clip.name)) || prototype.animations[0];
+        const walkAction = mixer.clipAction(walkClip);
+        walkAction.setLoop(THREE.LoopRepeat, Infinity);
+        walkAction.timeScale = 0.88;
+        walkAction.play();
+      }
 
       const walker = {
-        root,
-        mixer,
-        direction: site.direction,
-        speed: 0.95,
-        baseZ: site.z,
-        site
+        root, model, mixer, direction: site.direction, speed: 0.85,
+        baseZ: site.z, site, staticTime: 0, loadedUrl
       };
       walkers.push(walker);
-      console.info("[NPC] Roadside pedestrian added:", site.name, walkClip.name);
+      console.info("[NPC] Roadside character added:", site.name, loadedUrl);
       return walker;
     } catch (error) {
       console.error("[NPC] Could not add roadside pedestrian:", site.name, error);
@@ -115,14 +124,14 @@ window.BRO.PedestrianNPCs = (() => {
     if (started || !targetScene) return;
     started = true;
     scene = targetScene;
-    console.info("[NPC] Roadside pedestrian streaming initialized.");
+    console.info("[NPC] Roadside character streaming initialized.");
   }
 
   function loadNearest(position) {
     if (!position || !scene || pending.size) return null;
     const next = sites
-      .filter(site => !site.loaded && !site.loading)
-      .map(site => ({
+      .filter((site) => !site.loaded && !site.loading)
+      .map((site) => ({
         site,
         distance: Math.hypot(position.x - site.x, position.z - site.z)
       }))
@@ -133,7 +142,7 @@ window.BRO.PedestrianNPCs = (() => {
     site.loading = true;
     pending.add(site.name);
     return loadWalker(site)
-      .then(walker => {
+      .then((walker) => {
         site.loaded = Boolean(walker);
         return walker;
       })
@@ -146,7 +155,12 @@ window.BRO.PedestrianNPCs = (() => {
   function update(deltaSeconds = 1 / 30) {
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
     walkers.forEach((walker) => {
-      walker.mixer.update(dt);
+      if (walker.mixer) walker.mixer.update(dt);
+      else {
+        walker.staticTime += dt * 8;
+        walker.model.position.y = Math.abs(Math.sin(walker.staticTime)) * 0.035;
+        walker.model.rotation.z = Math.sin(walker.staticTime) * 0.012;
+      }
       walker.root.position.z += walker.direction * walker.speed * dt;
       if (walker.root.position.z > walker.baseZ + WALKER_BOUNDS) {
         walker.direction = -1;
@@ -158,10 +172,5 @@ window.BRO.PedestrianNPCs = (() => {
     });
   }
 
-  return {
-    init,
-    update,
-    loadNearest,
-    get walkers() { return walkers; }
-  };
+  return { init, update, loadNearest, get walkers() { return walkers; } };
 })();

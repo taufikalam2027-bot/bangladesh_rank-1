@@ -111,7 +111,14 @@ window.addEventListener("load", () => {
 
     // The bus stays in the road lane, well clear of the east-west rail crossing.
     if (!requested.has("HanifBus") && distance(state.activeBus.mesh.position.x, state.activeBus.mesh.position.z) < 80) {
-      startAssetJob("HanifBus", () => window.BRO.VehicleModels.loadBus(state.activeBus));
+      startAssetJob("HanifBus", async () => {
+        await window.BRO.VehicleModels.loadBus(state.activeBus);
+        if (state.activeBus.importedModel && window.BRO.Traffic1.addHanifBus) {
+          window.BRO.Traffic1.addHanifBus(state.scene, state.activeBus);
+          return true;
+        }
+        return false;
+      });
       return;
     }
 
@@ -179,6 +186,8 @@ window.addEventListener("load", () => {
     window.BRO.Traffic1.update(state, dt);
     if (window.BRO.PedestrianNPCs) window.BRO.PedestrianNPCs.update(dt);
     const active = state.inBus ? state.activeBus.mesh :
+      state.inTrafficBus && state.currentTrafficBus ? state.currentTrafficBus.mesh :
+      state.inTrafficTruck && state.currentTrafficTruck ? state.currentTrafficTruck.mesh :
       state.inTruck && state.truck ? state.truck.mesh : state.player.mesh;
     window.BRO.Graphics1.updateRain(active.position);
     if (window.BRO.Railway) window.BRO.Railway.update(dt);

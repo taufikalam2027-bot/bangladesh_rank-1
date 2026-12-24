@@ -7,6 +7,41 @@
   renderer.setSize(window.innerWidth, window.innerHeight);
   document.body.appendChild(renderer.domElement);
 
+  // Touch/mouse drag rotates the third-person camera around the active player or vehicle.
+  let cameraOrbitYaw = 0;
+  let cameraOrbitPitch = 0.38;
+  let cameraDistance = 7.5;
+  let activeCameraPointer = null;
+  let lastCameraPointerX = 0;
+  let lastCameraPointerY = 0;
+  renderer.domElement.style.touchAction = "none";
+  renderer.domElement.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    activeCameraPointer = event.pointerId;
+    lastCameraPointerX = event.clientX;
+    lastCameraPointerY = event.clientY;
+    try { renderer.domElement.setPointerCapture(event.pointerId); } catch (_) {}
+  });
+  renderer.domElement.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== activeCameraPointer) return;
+    const dx = event.clientX - lastCameraPointerX;
+    const dy = event.clientY - lastCameraPointerY;
+    lastCameraPointerX = event.clientX;
+    lastCameraPointerY = event.clientY;
+    cameraOrbitYaw -= dx * 0.006;
+    cameraOrbitPitch = THREE.MathUtils.clamp(cameraOrbitPitch + dy * 0.004, 0.12, 1.18);
+  });
+  const stopCameraDrag = (event) => {
+    if (event.pointerId !== activeCameraPointer) return;
+    activeCameraPointer = null;
+  };
+  renderer.domElement.addEventListener("pointerup", stopCameraDrag);
+  renderer.domElement.addEventListener("pointercancel", stopCameraDrag);
+  renderer.domElement.addEventListener("wheel", (event) => {
+    cameraDistance = THREE.MathUtils.clamp(cameraDistance + event.deltaY * 0.006, 5.5, 18);
+    event.preventDefault();
+  }, { passive: false });
+
   window.BRO.Graphics.init(scene, renderer);
   window.BRO.Map.buildCore(scene);
   const player = window.BRO.Character.create(scene);
@@ -14,7 +49,8 @@
 
   const state = {
     scene, player, activeBus: firstBus, truck: null, currentTrafficTruck: null,
-    inBus: false, inTruck: false, inTrafficTruck: false,
+    inBus: false, inTruck: false, inTrafficTruck: false, inTrafficBus: false,
+    currentTrafficBus: null,
     superSpeed: false, superJump: false, isNight: false,
     busSpeed: 0, truckSpeed: 0,
     steeringInput: 0, truckSteeringInput: 0,
@@ -127,14 +163,18 @@
         state.inBus = false;
         player.mesh.visible = true;
         player.mesh.position.copy(state.activeBus.mesh.position).add(new THREE.Vector3(3.5, 0, 0));
-      } else if (state.inTruck || state.inTrafficTruck) {
-        const leavingTruck = state.inTrafficTruck ? state.currentTrafficTruck : state.truck;
+      } else if (state.inTruck || state.inTrafficTruck || state.inTrafficBus) {
+        const leavingVehicle = state.inTrafficBus ? state.currentTrafficBus :
+          state.inTrafficTruck ? state.currentTrafficTruck : state.truck;
         state.inTruck = false;
         state.inTrafficTruck = false;
+        state.inTrafficBus = false;
         state.currentTrafficTruck = null;
+        state.currentTrafficBus = null;
         player.mesh.visible = true;
-        player.mesh.position.copy(leavingTruck.mesh.position).add(new THREE.Vector3(4.2, 0, 0));
+        if (leavingVehicle) player.mesh.position.copy(leavingVehicle.mesh.position).add(new THREE.Vector3(4.2, 0, 0));
         state.truckSpeed = 0;
+        state.busSpeed = 0;
       } else if (player.mesh.position.distanceTo(state.activeBus.mesh.position) < 8) {
         state.inBus = true;
         player.mesh.visible = false;
@@ -144,10 +184,16 @@
       } else if (window.BRO.Traffic1) {
         const nearby = window.BRO.Traffic1.findNearby(player.mesh.position, 8);
         if (nearby) {
-          state.inTrafficTruck = true;
-          state.currentTrafficTruck = nearby;
           player.mesh.visible = false;
-          state.truckSpeed = 0;
+          if (nearby.kind === "bus") {
+            state.inTrafficBus = true;
+            state.currentTrafficBus = nearby;
+            state.busSpeed = 0;
+          } else {
+            state.inTrafficTruck = true;
+            state.currentTrafficTruck = nearby;
+            state.truckSpeed = 0;
+          }
         }
       }
     }
@@ -158,7 +204,7 @@
 
     if (k === "h" && state.inBus) state.activeBus.playHorn();
     if (k === "l" && state.inBus) state.activeBus.toggleLights();
-    if (k === " " && onGround && !state.inBus && !state.inTruck && !state.inTrafficTruck && !state.isFallen) {
+    if (k === " " && onGround && !state.inBus && !state.inTruck && !state.inTrafficTruck && !state.inTrafficBus && !state.isFallen) {
       velY = state.superJump ? 0.35 : 0.18;
       onGround = false;
     }
@@ -172,9 +218,9 @@
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
     const mult = state.superSpeed ? 2.2 : 1;
-    const driving = state.inBus || state.inTruck || state.inTrafficTruck;
+    const driving = state.inBus || state.inTruck || state.inTrafficTruck || state.inTrafficBus;
     const isAnyTruck = state.inTruck || state.inTrafficTruck;
-    const vehicle = state.inTrafficTruck ? state.currentTrafficTruck : state.inTruck ? state.truck : state.activeBus;
+    const vehicle = state.inTrafficTruck ? state.currentTrafficTruck : state.inTrafficBus ? state.currentTrafficBus : state.inTruck ? state.truck : state.activeBus;
     const target = driving ? vehicle.mesh : player.mesh;
     let moving = false;
 
@@ -313,14 +359,17 @@
     }
     if (!state.isFallen) player.update(dt, moving && !driving, false);
 
+    const drivingCamera = state.inBus || state.inTruck || state.inTrafficTruck || state.inTrafficBus;
+    const orbitDistance = cameraDistance + (drivingCamera ? 6.2 : 0);
+    const orbitYaw = target.rotation.y + cameraOrbitYaw;
+    const horizontalDistance = Math.cos(cameraOrbitPitch) * orbitDistance;
     const camOffset = new THREE.Vector3(
-      0,
-      state.inBus ? 6.5 : state.inTruck || state.inTrafficTruck ? 5.8 : 3.2,
-      state.inBus ? 15 : state.inTruck || state.inTrafficTruck ? 13.5 : 6.8
+      Math.sin(orbitYaw) * horizontalDistance,
+      Math.sin(cameraOrbitPitch) * orbitDistance,
+      Math.cos(orbitYaw) * horizontalDistance
     );
-    camOffset.applyQuaternion(target.quaternion);
     camera.position.lerp(target.position.clone().add(camOffset), 0.12);
-    camera.lookAt(target.position.clone().add(new THREE.Vector3(0, 1.8, 0)));
+    camera.lookAt(target.position.clone().add(new THREE.Vector3(0, drivingCamera ? 2.4 : 1.55, 0)));
 
     if (driving) {
       let speedReadout = document.getElementById("bro-speed-readout");
