@@ -263,8 +263,10 @@
       const walkSpeed = (keys["shift"] ? 10.0 : 6.0) * mult;
       const oldX = player.mesh.position.x;
       const oldZ = player.mesh.position.z;
-      if (keys["w"] || keys["arrowup"]) { target.translateZ(-walkSpeed * dt); moving = true; }
-      if (keys["s"] || keys["arrowdown"]) { target.translateZ(walkSpeed * 0.65 * dt); moving = true; }
+      // Arrow-key direction is corrected for the imported player model's facing:
+      // Up moves forward; Down moves backward.
+      if (keys["w"] || keys["arrowup"]) { target.translateZ(walkSpeed * dt); moving = true; }
+      if (keys["s"] || keys["arrowdown"]) { target.translateZ(-walkSpeed * 0.65 * dt); moving = true; }
       if (keys["a"] || keys["arrowleft"]) target.rotation.y += 1.8 * dt;
       if (keys["d"] || keys["arrowright"]) target.rotation.y -= 1.8 * dt;
       if (onGround && moving) {
