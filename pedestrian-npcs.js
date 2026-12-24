@@ -71,7 +71,7 @@ window.BRO.PedestrianNPCs = (() => {
     try {
       const config = window.BRO.CONFIG || {};
       const customUrl = site.modelKey ? config[site.modelKey] : null;
-      const urls = [...new Set([customUrl, config.walkingCharacterModelUrl].filter(Boolean))];
+      const urls = [...new Set([customUrl].filter(Boolean))];
       let prototype = null;
       let loadedUrl = null;
       let lastError = null;
@@ -82,7 +82,7 @@ window.BRO.PedestrianNPCs = (() => {
           break;
         } catch (error) {
           lastError = error;
-          console.warn("[NPC] Custom roadside model failed; trying the shared walker model.", site.name, error);
+          console.warn("[NPC] Configured roadside character model failed.", site.name, error);
         }
       }
       if (!prototype) throw lastError || new Error("No roadside model could be loaded.");
@@ -129,8 +129,9 @@ window.BRO.PedestrianNPCs = (() => {
 
   function loadNearest(position) {
     if (!position || !scene || pending.size) return null;
+    const config = window.BRO.CONFIG || {};
     const next = sites
-      .filter((site) => !site.loaded && !site.loading)
+      .filter((site) => !site.loaded && !site.loading && site.modelKey && config[site.modelKey])
       .map((site) => ({
         site,
         distance: Math.hypot(position.x - site.x, position.z - site.z)
