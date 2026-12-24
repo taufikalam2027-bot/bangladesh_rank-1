@@ -307,6 +307,10 @@ window.BRO.Railway = (() => {
   function build(targetScene) {
     if (built || !targetScene) return;
     scene = targetScene;
+    // Browsers block audio until the player interacts; unlock the crossing bell on first input.
+    const unlockAudio = () => { ensureAudio(); };
+    window.addEventListener("pointerdown", unlockAudio, { once: true });
+    window.addEventListener("keydown", unlockAudio, { once: true });
     buildTrack();
     buildCrossing();
     built = true;
