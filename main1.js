@@ -84,6 +84,19 @@ window.addEventListener("load", () => {
       return;
     }
 
+    // Start the locomotive as soon as the supplied railway and station are in place.
+    // This takes priority over optional pedestrian, bus, house and traffic assets.
+    if (
+      now - startedAt > 18000 &&
+      !requested.has("StationTrain") &&
+      requested.has("RailwayTrack") &&
+      requested.has("StationModel") &&
+      stationDistance < 260
+    ) {
+      startAssetJob("StationTrain", () => window.BRO.Railway.ensureTrainLoaded());
+      return;
+    }
+
     // Pedestrians are small compared with the environment GLBs; stream them early so the roadside is populated.
     if (now - startedAt > 9000 && window.BRO.PedestrianNPCs) {
       const npcRequest = window.BRO.PedestrianNPCs.loadNearest(p);
@@ -99,19 +112,6 @@ window.addEventListener("load", () => {
     // The bus stays in the road lane, well clear of the east-west rail crossing.
     if (!requested.has("HanifBus") && distance(state.activeBus.mesh.position.x, state.activeBus.mesh.position.z) < 80) {
       startAssetJob("HanifBus", () => window.BRO.VehicleModels.loadBus(state.activeBus));
-      return;
-    }
-
-    // Start the automatic train sequence as soon as the railway, station and nearby walkers are ready.
-    // Load it before optional houses and distant traffic so the engine and eleven coaches appear promptly.
-    if (
-      now - startedAt > 18000 &&
-      !requested.has("StationTrain") &&
-      requested.has("RailwayTrack") &&
-      requested.has("StationModel") &&
-      distance(118, 6.1) < 260
-    ) {
-      startAssetJob("StationTrain", () => window.BRO.Railway.ensureTrainLoaded());
       return;
     }
 
