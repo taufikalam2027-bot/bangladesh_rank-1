@@ -22,8 +22,10 @@ window.BRO.CONFIG = {
   // Railway and station models supplied in the project's Hugging Face asset repository.
   railLineModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/railline.glb",
   trainStationModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/train%20station%203d%20model.glb",
-  // Main player: the original Indian-man GLB supplied in the Hugging Face asset repository.
-  indianManModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/characterwalking%281%29.glb",
+  // Standing pose: original Indian Man character model.
+  indianManModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/indian%20man%203d%20model.glb",
+  // Tripo-generated walking version of the same main character.
+  indianManWalkModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/main%20character%20is%20walking.glb",
   // Rigged fallback and general pedestrian model with locomotion clips.
   walkingCharacterModelUrl: "https://threejs.org/examples/models/gltf/Xbot.glb",
   // Public Hugging Face GLB assets. Original geometry and textures are preserved.
