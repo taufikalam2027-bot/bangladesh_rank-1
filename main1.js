@@ -50,12 +50,18 @@ window.addEventListener("load", () => {
     },
     { key: "FamilyEntertainment", x: 28, z: 370, load: () => window.BRO.FamilyEntertainment.load(state.scene, 28, 370) }
   ];
-  let activeAssetJob = false;
+  // Stream startup assets while the 13-second intro is playing.
+  // Three concurrent jobs avoid the old one-large-model-at-a-time bottleneck.
+  let activeAssetJobs = 0;
+  const MAX_PARALLEL_ASSET_JOBS = 3;
+  const inFlight = new Set();
   const retryAfter = new Map();
 
   function startAssetJob(key, job) {
-    if (activeAssetJob || requested.has(key) || (retryAfter.get(key) || 0) > performance.now()) return false;
-    activeAssetJob = true;
+    if (activeAssetJobs >= MAX_PARALLEL_ASSET_JOBS || requested.has(key) ||
+        inFlight.has(key) || (retryAfter.get(key) || 0) > performance.now()) return false;
+    activeAssetJobs++;
+    inFlight.add(key);
     Promise.resolve().then(job).then((result) => {
       if (result === null || result === false) retryAfter.set(key, performance.now() + 20000);
       else requested.add(key);
@@ -63,13 +69,14 @@ window.addEventListener("load", () => {
       retryAfter.set(key, performance.now() + 20000);
       console.error("[AssetStream] " + key + " failed:", error);
     }).finally(() => {
-      activeAssetJob = false;
+      activeAssetJobs = Math.max(0, activeAssetJobs - 1);
+      inFlight.delete(key);
     });
     return true;
   }
 
   function runNearbyAssetLoads(now) {
-    if (activeAssetJob || now - startedAt < 3500) return;
+    if (activeAssetJobs >= MAX_PARALLEL_ASSET_JOBS) return;
     const p = state.player.mesh.position;
     const distance = (x, z) => Math.hypot(p.x - x, p.z - z);
     const canRetry = (key) => !requested.has(key) && (retryAfter.get(key) || 0) <= now;
@@ -82,7 +89,7 @@ window.addEventListener("load", () => {
       if (startAssetJob("StationModel", () => window.BRO.Station.ensureModelLoaded())) return;
     }
     // The locomotive can still run if a station or track URL is unavailable.
-    if (now - startedAt > 12000 && canRetry("StationTrain") && window.BRO.Railway) {
+    if (canRetry("StationTrain") && window.BRO.Railway) {
       if (startAssetJob("StationTrain", () => window.BRO.Railway.ensureTrainLoaded())) return;
     }
 
@@ -90,10 +97,13 @@ window.addEventListener("load", () => {
     if (now - startedAt > 9000 && window.BRO.PedestrianNPCs) {
       const npcRequest = window.BRO.PedestrianNPCs.loadNearest(p);
       if (npcRequest) {
-        activeAssetJob = true;
-        Promise.resolve(npcRequest)
-          .catch(error => console.error("[AssetStream] Pedestrian load failed:", error))
-          .finally(() => { activeAssetJob = false; });
+        // Keep NPC streaming inside the same concurrency limit as GLB assets.
+        if (activeAssetJobs < MAX_PARALLEL_ASSET_JOBS) {
+          activeAssetJobs++;
+          Promise.resolve(npcRequest)
+            .catch(error => console.error("[AssetStream] Pedestrian load failed:", error))
+            .finally(() => { activeAssetJobs = Math.max(0, activeAssetJobs - 1); });
+        }
         return;
       }
     }
@@ -145,10 +155,10 @@ window.addEventListener("load", () => {
     // Roadside character GLBs are loaded only when the player approaches them.
     if (!activeAssetJob && now - startedAt > 15000 && window.BRO.PedestrianNPCs) {
       const npcRequest = window.BRO.PedestrianNPCs.loadNearest(p);
-      if (npcRequest) {
-        activeAssetJob = true;
+      if (npcRequest && activeAssetJobs < MAX_PARALLEL_ASSET_JOBS) {
+        activeAssetJobs++;
         Promise.resolve(npcRequest).catch(error => console.error("[AssetStream] NPC load failed:", error))
-          .finally(() => { activeAssetJob = false; });
+          .finally(() => { activeAssetJobs = Math.max(0, activeAssetJobs - 1); });
       }
     }
   }
