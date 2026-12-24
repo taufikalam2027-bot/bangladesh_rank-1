@@ -11,66 +11,54 @@ window.addEventListener("load", () => {
   if (window.BRO.Station) window.BRO.Station.build(state.scene);
   window.BRO.Cheats1.init(state);
 
-  // Large GLBs are loaded one at a time, only when the player is near them.
+  // Stream the assets visible from the starting position first.
+  // Keep mobile memory/CPU use lower; desktop can decode one more asset at a time.
   const startedAt = performance.now();
   const requested = new Set();
-  const houseSites = [
-    {
-      key: "ColorfulHouse", x: 18, z: -12,
-      load: async () => {
-        const root = await window.BRO.ColorfulHouse.load(state.scene, 18, -12);
-        if (root) window.BRO.HouseModelUtils.cloneMany(state.scene, root, [
-          [-42, -520], [42, -380], [-42, -220], [42, -80],
-          [-42, 105], [42, 265], [-42, 430], [42, 545]
-        ]);
-        return root;
-      }
-    },
-    {
-      key: "ApartmentBuilding", x: -16, z: -28,
-      load: async () => {
-        const root = await window.BRO.ApartmentBuilding.load(state.scene, -16, -28);
-        if (root) window.BRO.HouseModelUtils.cloneMany(state.scene, root, [
-          [42, -485], [-42, -335], [42, -180], [-42, -25],
-          [42, 135], [-42, 295], [42, 455]
-        ]);
-        return root;
-      }
-    },
-    {
-      key: "ModernHouse", x: 28, z: 205,
-      load: async () => {
-        const root = await window.BRO.ModernHouse.load(state.scene, 28, 205);
-        if (root) window.BRO.HouseModelUtils.cloneMany(state.scene, root, [
-          [-115, -410], [115, -270], [-115, -80],
-          [115, 105], [-115, 285], [115, 460], [300, -35]
-        ]);
-        return root;
-      }
-    },
-    { key: "FamilyEntertainment", x: 28, z: 370, load: () => window.BRO.FamilyEntertainment.load(state.scene, 28, 370) }
-  ];
-  // Stream startup assets while the 13-second intro is playing.
-  // Three concurrent jobs avoid the old one-large-model-at-a-time bottleneck.
-  let activeAssetJobs = 0;
-  const MAX_PARALLEL_ASSET_JOBS = 3;
   const inFlight = new Set();
   const retryAfter = new Map();
+  const mobileOrLowMemory =
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") ||
+    (Number(navigator.deviceMemory) > 0 && Number(navigator.deviceMemory) <= 4);
+  const MAX_PARALLEL_ASSET_JOBS = mobileOrLowMemory ? 2 : 3;
+  let activeAssetJobs = 0;
+
+  const streamStats = { started: 0, ready: 0, failed: 0, active: 0, maxParallel: MAX_PARALLEL_ASSET_JOBS };
+  window.BRO.AssetStreaming = streamStats;
+
+  function canStartAsset(key, now) {
+    return !requested.has(key) && !inFlight.has(key) && (retryAfter.get(key) || 0) <= now;
+  }
 
   function startAssetJob(key, job) {
     if (activeAssetJobs >= MAX_PARALLEL_ASSET_JOBS || requested.has(key) ||
         inFlight.has(key) || (retryAfter.get(key) || 0) > performance.now()) return false;
+
     activeAssetJobs++;
     inFlight.add(key);
+    streamStats.started++;
+    streamStats.active = activeAssetJobs;
+    streamStats.lastStarted = key;
+
     Promise.resolve().then(job).then((result) => {
-      if (result === null || result === false) retryAfter.set(key, performance.now() + 20000);
-      else requested.add(key);
+      if (result === null || result === false) {
+        retryAfter.set(key, performance.now() + 20000);
+        streamStats.failed++;
+        streamStats.lastFailed = key;
+      } else {
+        requested.add(key);
+        streamStats.ready++;
+        streamStats.lastReady = key;
+      }
     }).catch((error) => {
       retryAfter.set(key, performance.now() + 20000);
+      streamStats.failed++;
+      streamStats.lastFailed = key;
       console.error("[AssetStream] " + key + " failed:", error);
     }).finally(() => {
       activeAssetJobs = Math.max(0, activeAssetJobs - 1);
       inFlight.delete(key);
+      streamStats.active = activeAssetJobs;
     });
     return true;
   }
@@ -78,88 +66,89 @@ window.addEventListener("load", () => {
   function runNearbyAssetLoads(now) {
     if (activeAssetJobs >= MAX_PARALLEL_ASSET_JOBS) return;
     const p = state.player.mesh.position;
+    const elapsed = now - startedAt;
     const distance = (x, z) => Math.hypot(p.x - x, p.z - z);
-    const canRetry = (key) => !requested.has(key) && (retryAfter.get(key) || 0) <= now;
-    // Core railway assets stream at startup, one large GLB at a time.
-    // A failed URL retries later without blocking the next railway asset.
-    if (canRetry("RailwayTrack") && window.BRO.Railway) {
-      if (startAssetJob("RailwayTrack", () => window.BRO.Railway.ensureTrackLoaded())) return;
-    }
-    if (canRetry("StationModel") && window.BRO.Station) {
-      if (startAssetJob("StationModel", () => window.BRO.Station.ensureModelLoaded())) return;
-    }
-    // The locomotive can still run if a station or track URL is unavailable.
-    if (canRetry("StationTrain") && window.BRO.Railway) {
-      if (startAssetJob("StationTrain", () => window.BRO.Railway.ensureTrainLoaded())) return;
+    const jobs = [];
+
+    // 1) The rail crossing is part of the visible starting road.
+    if (window.BRO.Railway && canStartAsset("RailwayTrack", now)) {
+      jobs.push(["RailwayTrack", () => window.BRO.Railway.ensureTrackLoaded()]);
     }
 
-    // Pedestrians are small compared with the environment GLBs; stream them early so the roadside is populated.
-    if (now - startedAt > 9000 && window.BRO.PedestrianNPCs) {
-      const npcRequest = window.BRO.PedestrianNPCs.loadNearest(p);
-      if (npcRequest) {
-        // Keep NPC streaming inside the same concurrency limit as GLB assets.
-        if (activeAssetJobs < MAX_PARALLEL_ASSET_JOBS) {
-          activeAssetJobs++;
-          Promise.resolve(npcRequest)
-            .catch(error => console.error("[AssetStream] Pedestrian load failed:", error))
-            .finally(() => { activeAssetJobs = Math.max(0, activeAssetJobs - 1); });
-        }
-        return;
-      }
-    }
-
-    // The bus stays in the road lane, well clear of the east-west rail crossing.
-    if (!requested.has("HanifBus") && distance(state.activeBus.mesh.position.x, state.activeBus.mesh.position.z) < 80) {
-      startAssetJob("HanifBus", async () => {
+    // 2) Load the nearby Hanif bus early instead of waiting behind distant railway assets.
+    if (distance(state.activeBus.mesh.position.x, state.activeBus.mesh.position.z) < 80 &&
+        canStartAsset("HanifBus", now)) {
+      jobs.push(["HanifBus", async () => {
         await window.BRO.VehicleModels.loadBus(state.activeBus);
         if (state.activeBus.importedModel && window.BRO.Traffic1.addHanifBus) {
           window.BRO.Traffic1.addHanifBus(state.scene, state.activeBus);
           return true;
         }
         return false;
-      });
-      return;
+      }]);
     }
 
-    // Load one nearby building at a time; distant buildings wait until visited.
+    // 3) Nearby houses are more useful at spawn than distant station/train assets.
     const house = houseSites
-      .filter(site => !requested.has(site.key) && (retryAfter.get(site.key) || 0) <= now)
-      .map(site => ({ site, distance: distance(site.x, site.z) }))
+      .filter((site) => canStartAsset(site.key, now))
+      .map((site) => ({ site, distance: distance(site.x, site.z) }))
       .sort((a, b) => a.distance - b.distance)[0];
-    if (house && house.distance < 95) {
-      startAssetJob(house.site.key, house.site.load);
-      return;
+    if (house && house.distance < 110) {
+      jobs.push([house.site.key, house.site.load]);
     }
 
-    // The parked decorated truck and police pickup are streamed on approach.
-    if (!requested.has("DecoratedTruck") && distance(18, -26) < 60) {
-      startAssetJob("DecoratedTruck", async () => {
+    // 4) The parked decorated truck is also close to the starting position.
+    if (distance(18, -26) < 65 && canStartAsset("DecoratedTruck", now)) {
+      jobs.push(["DecoratedTruck", async () => {
         const truckMesh = await window.BRO.VehicleModels.loadTruck(state.scene, 18, -26);
-        if (!truckMesh) return;
+        if (!truckMesh) return false;
         state.truck = { mesh: truckMesh, wheels: [], steering: null };
         const sourceModel = truckMesh.children[0] || truckMesh;
         window.BRO.WorldModels.replaceTrafficCargo(window.BRO.Traffic1.trucks, sourceModel);
         console.info("[AssetStream] Decorated truck is ready.");
-      });
-      return;
+        return true;
+      }]);
     }
 
-    if (now - startedAt > 18000 && !requested.has("PolicePickup") && distance(6.1, 15) < 45) {
-      startAssetJob("PolicePickup", () => {
-        const police = window.BRO.Traffic1.trucks.find(v => v.kind === "police-pickup");
-        return window.BRO.WorldModels.loadPolicePickup(police);
-      });
-      return;
+    // Keep secondary houses streaming after the first nearby house has started.
+    const secondHouse = houseSites
+      .filter((site) => canStartAsset(site.key, now) && (!house || site.key !== house.site.key))
+      .map((site) => ({ site, distance: distance(site.x, site.z) }))
+      .sort((a, b) => a.distance - b.distance)[0];
+    if (secondHouse && secondHouse.distance < 95) {
+      jobs.push([secondHouse.site.key, secondHouse.site.load]);
     }
 
-    // Roadside character GLBs are loaded only when the player approaches them.
-    if (!activeAssetJob && now - startedAt > 15000 && window.BRO.PedestrianNPCs) {
-      const npcRequest = window.BRO.PedestrianNPCs.loadNearest(p);
-      if (npcRequest && activeAssetJobs < MAX_PARALLEL_ASSET_JOBS) {
-        activeAssetJobs++;
-        Promise.resolve(npcRequest).catch(error => console.error("[AssetStream] NPC load failed:", error))
-          .finally(() => { activeAssetJobs = Math.max(0, activeAssetJobs - 1); });
-      }
+    // Pedestrians are deferred until the first 10-second intro is almost finished.
+    if (elapsed >= 8500 && window.BRO.PedestrianNPCs && canStartAsset("PedestrianNPC", now)) {
+      jobs.push(["PedestrianNPC", async () => {
+        const walker = await window.BRO.PedestrianNPCs.loadNearest(p);
+        return Boolean(walker);
+      }]);
+    }
+
+    // Station and train are far from spawn: load them later, without occupying startup slots.
+    if (elapsed >= 16000 && distance(118, 8.5) < 165 &&
+        window.BRO.Station && canStartAsset("StationModel", now)) {
+      jobs.push(["StationModel", () => window.BRO.Station.ensureModelLoaded()]);
+    }
+
+    if (elapsed >= 24000 && window.BRO.Railway && canStartAsset("StationTrain", now)) {
+      jobs.push(["StationTrain", () => window.BRO.Railway.ensureTrainLoaded()]);
+    }
+
+    if (elapsed >= 18000 && distance(6.1, 15) < 45 &&
+        canStartAsset("PolicePickup", now)) {
+      jobs.push(["PolicePickup", async () => {
+        const police = window.BRO.Traffic1.trucks.find((v) => v.kind === "police-pickup");
+        await window.BRO.WorldModels.loadPolicePickup(police);
+        return Boolean(police && police.importedModel);
+      }]);
+    }
+
+    for (const [key, job] of jobs) {
+      if (activeAssetJobs >= MAX_PARALLEL_ASSET_JOBS) break;
+      startAssetJob(key, job);
     }
   }
 
