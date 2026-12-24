@@ -58,6 +58,68 @@ window.BRO = window.BRO || {};
       let idleAction = null;
       let activeAction = null;
       let walkAnimationAvailable = false;
+      let proceduralBones = [];
+      let proceduralPhase = 0;
+      let proceduralWalkAvailable = false;
+
+      function prepareProceduralWalk(model) {
+        const bones = [];
+        model.traverse((object) => {
+          if (object.isSkinnedMesh && object.skeleton && object.skeleton.bones) {
+            bones.push(...object.skeleton.bones);
+          }
+        });
+        const unique = [...new Set(bones)];
+        const find = (side, part) => unique.find((bone) => {
+          const name = (bone.name || "").toLowerCase().replace(/mixamorig|[_ .-]/g, "");
+          const hasSide = side === "left"
+            ? /left|^l(?=[a-z])/.test(name)
+            : /right|^r(?=[a-z])/.test(name);
+          if (!hasSide) return false;
+          if (part === "upperLeg") return /upleg|upperleg|thigh/.test(name);
+          if (part === "lowerLeg") return /lowerleg|calf|shin/.test(name) || (/leg/.test(name) && !/upleg|upperleg|thigh|foot|toe/.test(name));
+          if (part === "upperArm") return /upperarm/.test(name) || (/arm/.test(name) && !/forearm|hand/.test(name));
+          if (part === "lowerArm") return /forearm/.test(name);
+          if (part === "foot") return /foot/.test(name);
+          return false;
+        });
+        const add = (bone, key, amplitude) => {
+          if (bone && !proceduralBones.some((entry) => entry.bone === bone)) {
+            proceduralBones.push({ bone, key, amplitude, baseX: bone.rotation.x, baseZ: bone.rotation.z });
+          }
+        };
+        add(find("left", "upperLeg"), "leftLeg", 0.58);
+        add(find("right", "upperLeg"), "rightLeg", 0.58);
+        add(find("left", "lowerLeg"), "leftKnee", 0.42);
+        add(find("right", "lowerLeg"), "rightKnee", 0.42);
+        add(find("left", "upperArm"), "leftArm", 0.34);
+        add(find("right", "upperArm"), "rightArm", 0.34);
+        add(find("left", "lowerArm"), "leftElbow", 0.16);
+        add(find("right", "lowerArm"), "rightElbow", 0.16);
+        add(find("left", "foot"), "leftFoot", 0.12);
+        add(find("right", "foot"), "rightFoot", 0.12);
+        return proceduralBones.length >= 2;
+      }
+
+      function updateProceduralWalk(dt, moving, running) {
+        const speed = running ? 11.5 : 8.2;
+        if (moving) proceduralPhase += dt * speed;
+        const fade = moving ? 1 : Math.max(0, 1 - dt * 7);
+        proceduralBones.forEach((entry) => {
+          const left = entry.key.startsWith("left");
+          const phase = proceduralPhase + (left ? 0 : Math.PI);
+          let swing = Math.sin(phase) * entry.amplitude;
+          if (entry.key.endsWith("Knee")) swing = Math.max(0, Math.sin(phase + 0.45)) * entry.amplitude;
+          if (entry.key.endsWith("Elbow")) swing = -Math.sin(phase) * entry.amplitude;
+          if (entry.key.endsWith("Foot")) swing = -Math.sin(phase + 0.5) * entry.amplitude;
+          entry.bone.rotation.x = entry.baseX + swing * fade;
+          entry.bone.rotation.z = entry.baseZ;
+        });
+        if (!moving && fade < 0.05) {
+          proceduralBones.forEach((entry) => { entry.bone.rotation.x = entry.baseX; });
+        }
+      }
+
       async function installIndianMan() {
         const basePromise = loadGLTF(config.indianManModelUrl)
           .then((gltf) => ({ gltf, error: null }))
@@ -81,6 +143,7 @@ window.BRO = window.BRO || {};
           root.add(walkModel);
 
           const clips = Array.isArray(walkGltf.animations) ? walkGltf.animations : [];
+          proceduralWalkAvailable = prepareProceduralWalk(walkModel);
           if (clips.length) {
             mixer = new THREE.AnimationMixer(walkModel);
             const walkClip = clips.find((clip) => /walk/i.test(clip.name)) ||
@@ -113,8 +176,11 @@ window.BRO = window.BRO || {};
           }
         }
 
-        if (walkAnimationAvailable && walkModel) {
-          console.info("[Player] Indian Man walk animation is ready.");
+        if ((walkAnimationAvailable || proceduralWalkAvailable) && walkModel) {
+          console.info("[Player] Indian Man walk animation is ready.", {
+            clipAnimation: walkAnimationAvailable,
+            riggedProceduralAnimation: proceduralWalkAvailable
+          });
         } else if (idleModel) {
           console.warn("[Player] Indian Man standing model is ready; walk animation was not found.");
         }
@@ -134,11 +200,15 @@ window.BRO = window.BRO || {};
       return {
         mesh: root,
         update(dt, moving, running = false) {
-          const wantsWalk = Boolean(moving && walkAnimationAvailable && walkAction);
+          const wantsWalk = Boolean(moving && walkModel && (walkAnimationAvailable || proceduralWalkAvailable));
           const wantsRun = Boolean(wantsWalk && running && runAction);
           const nextAction = wantsWalk ? (wantsRun ? runAction : walkAction) : idleAction;
 
-          if (mixer) {
+          if (proceduralWalkAvailable && !walkAnimationAvailable) {
+            updateProceduralWalk(dt, wantsWalk, running);
+          }
+
+          if (mixer && walkAnimationAvailable) {
             if (nextAction !== activeAction) {
               if (activeAction) activeAction.fadeOut(0.16);
               if (nextAction) {
@@ -150,7 +220,7 @@ window.BRO = window.BRO || {};
             mixer.update(dt);
           }
 
-          if (walkAnimationAvailable && walkModel) {
+          if ((walkAnimationAvailable || proceduralWalkAvailable) && walkModel) {
             if (wantsWalk) {
               walkModel.visible = true;
               if (idleModel) idleModel.visible = false;
