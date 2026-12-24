@@ -357,7 +357,7 @@
     if (window.BRO.BuildingInteraction) {
       window.BRO.BuildingInteraction.update(player.mesh.position);
     }
-    if (!state.isFallen) player.update(dt, moving && !driving, false);
+    if (!state.isFallen) player.update(dt, moving && !driving, Boolean(keys["shift"]));
 
     const drivingCamera = state.inBus || state.inTruck || state.inTrafficTruck || state.inTrafficBus;
     const orbitDistance = cameraDistance + (drivingCamera ? 6.2 : 0);

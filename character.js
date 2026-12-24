@@ -176,9 +176,9 @@ window.BRO = window.BRO || {};
 
       return {
         mesh: root,
-        update(dt, moving) {
+        update(dt, moving, running = false) {
           const wantsWalk = Boolean(moving && walkAnimationAvailable && walkAction);
-          const wantsRun = Boolean(wantsWalk && runAction && dt > 0);
+          const wantsRun = Boolean(wantsWalk && running && runAction);
           const nextAction = wantsWalk ? (wantsRun ? runAction : walkAction) : idleAction;
 
           if (mixer) {
