@@ -25,7 +25,7 @@ window.BRO.CONFIG = {
   // Standing pose: original Indian Man character model.
   indianManModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/indian%20man%203d%20model.glb",
   // Tripo-generated walking version of the same main character.
-  indianManWalkModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/main%20character%20is%20walking.glb",
+  zanZaminWalkModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/main%20character%20is%20walking.glb",
   // Public Hugging Face GLB assets. Original geometry and textures are preserved.
   apartmentModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/apartment%20building%203d%20model.glb",
   colorfulHouseModelUrl: "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/colorful%20house%203d%20model.glb",
