@@ -133,7 +133,7 @@ window.addEventListener("load", () => {
     }
 
     // The parked decorated truck and police pickup are streamed on approach.
-    if (!requested.has("DecoratedTruck") && distance(18, -26) < 26) {
+    if (!requested.has("DecoratedTruck") && distance(18, -26) < 60) {
       startAssetJob("DecoratedTruck", async () => {
         const truckMesh = await window.BRO.VehicleModels.loadTruck(state.scene, 18, -26);
         if (!truckMesh) return;
