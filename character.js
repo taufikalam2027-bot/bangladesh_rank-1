@@ -1,7 +1,7 @@
 window.BRO = window.BRO || {};
 
 (() => {
-  const MODEL_URL = "https://huggingface.co/tabibur/bangladesh-rank-one-assets/resolve/main/indian%20man%203d%20model.glb";
+  const MODEL_URL = (window.BRO.CONFIG && window.BRO.CONFIG.walkingCharacterModelUrl) || "https://threejs.org/examples/models/gltf/Xbot.glb";
   let sharedLoad = null;
   let cachedGltf = null;
   let loadError = null;
@@ -79,8 +79,12 @@ window.BRO = window.BRO || {};
 
       function installModel(gltf) {
         if (!gltf || imported) return;
+        if (!gltf.animations || !gltf.animations.length) {
+          console.warn("[Player] Character asset has no animation clips; keeping the articulated fallback.");
+          return;
+        }
         const model = gltf.scene;
-        model.name = "IndianManGLB";
+        model.name = "AnimatedPlayerCharacter";
         model.traverse((obj) => {
           if (obj.isMesh) {
             obj.castShadow = true;
@@ -108,7 +112,7 @@ window.BRO = window.BRO || {};
         model.position.z -= center.z;
         model.position.y -= normalizedBounds.min.y;
 
-        // Keep the existing player root and controls; swap only the visual character.
+        // The rigged character replaces the fallback only after a usable animation is confirmed.
         root.remove(fallback);
         root.add(model);
         imported = model;
@@ -116,18 +120,21 @@ window.BRO = window.BRO || {};
         if (gltf.animations && gltf.animations.length) {
           mixer = new THREE.AnimationMixer(model);
           const clips = gltf.animations;
-          const walkClip = clips.find(c => /walk|run|move/i.test(c.name)) || clips[0];
+          const walkClip = clips.find(c => /walk/i.test(c.name)) || clips.find(c => /run|move/i.test(c.name)) || clips[0];
           const idleClip = clips.find(c => /idle|stand|wait/i.test(c.name));
           if (walkClip) {
             walkAction = mixer.clipAction(walkClip);
             walkAction.enabled = true;
             walkAction.setEffectiveWeight(0);
+            walkAction.setLoop(THREE.LoopRepeat, Infinity);
+            walkAction.timeScale = 1.0;
             walkAction.play();
           }
           if (idleClip && idleClip !== walkClip) {
             idleAction = mixer.clipAction(idleClip);
             idleAction.enabled = true;
             idleAction.setEffectiveWeight(1);
+            idleAction.setLoop(THREE.LoopRepeat, Infinity);
             idleAction.play();
           }
         }
