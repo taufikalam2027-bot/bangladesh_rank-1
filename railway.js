@@ -27,6 +27,12 @@ window.BRO.Railway = (() => {
   let built = false;
   let trainConsist = null;
   let trainLoadPromise = null;
+  let trackRoot = null;
+  let trackLoadPromise = null;
+  let trainCarriagesAttached = 0;
+  let engineOscillator = null;
+  let engineFilter = null;
+  let engineGain = null;
   let trainHeadX = TRACK.startX;
   let trainStopped = false;
   let stationDwell = 0;
