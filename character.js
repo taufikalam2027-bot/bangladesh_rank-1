@@ -83,21 +83,27 @@ window.BRO = window.BRO || {};
           if (part === "foot") return /foot/.test(name);
           return false;
         });
-        const add = (bone, key, amplitude) => {
+        const add = (bone, key, amplitude, axis = "x") => {
           if (bone && !proceduralBones.some((entry) => entry.bone === bone)) {
-            proceduralBones.push({ bone, key, amplitude, baseX: bone.rotation.x, baseZ: bone.rotation.z });
+            proceduralBones.push({
+              bone, key, amplitude, axis,
+              baseX: bone.rotation.x,
+              baseZ: bone.rotation.z
+            });
           }
         };
-        add(find("left", "upperLeg"), "leftLeg", 0.58);
-        add(find("right", "upperLeg"), "rightLeg", 0.58);
-        add(find("left", "lowerLeg"), "leftKnee", 0.42);
-        add(find("right", "lowerLeg"), "rightKnee", 0.42);
-        add(find("left", "upperArm"), "leftArm", 0.34);
-        add(find("right", "upperArm"), "rightArm", 0.34);
-        add(find("left", "lowerArm"), "leftElbow", 0.16);
-        add(find("right", "lowerArm"), "rightElbow", 0.16);
-        add(find("left", "foot"), "leftFoot", 0.12);
-        add(find("right", "foot"), "rightFoot", 0.12);
+        // This GLB's leg rig swings sideways when driven around local X.
+        // Use local Z for leg/knee/foot swing so the feet move forward and backward.
+        add(find("left", "upperLeg"), "leftLeg", 0.58, "z");
+        add(find("right", "upperLeg"), "rightLeg", 0.58, "z");
+        add(find("left", "lowerLeg"), "leftKnee", 0.42, "z");
+        add(find("right", "lowerLeg"), "rightKnee", 0.42, "z");
+        add(find("left", "upperArm"), "leftArm", 0.34, "x");
+        add(find("right", "upperArm"), "rightArm", 0.34, "x");
+        add(find("left", "lowerArm"), "leftElbow", 0.16, "x");
+        add(find("right", "lowerArm"), "rightElbow", 0.16, "x");
+        add(find("left", "foot"), "leftFoot", 0.12, "z");
+        add(find("right", "foot"), "rightFoot", 0.12, "z");
         return proceduralBones.length >= 2;
       }
 
@@ -112,23 +118,31 @@ window.BRO = window.BRO || {};
           if (entry.key.endsWith("Knee")) swing = Math.max(0, Math.sin(phase + 0.45)) * entry.amplitude;
           if (entry.key.endsWith("Elbow")) swing = -Math.sin(phase) * entry.amplitude;
           if (entry.key.endsWith("Foot")) swing = -Math.sin(phase + 0.5) * entry.amplitude;
-          entry.bone.rotation.x = entry.baseX + swing * fade;
-          entry.bone.rotation.z = entry.baseZ;
+          if (entry.axis === "z") {
+            entry.bone.rotation.z = entry.baseZ + swing * fade;
+            entry.bone.rotation.x = entry.baseX;
+          } else {
+            entry.bone.rotation.x = entry.baseX + swing * fade;
+            entry.bone.rotation.z = entry.baseZ;
+          }
         });
         if (!moving && fade < 0.05) {
-          proceduralBones.forEach((entry) => { entry.bone.rotation.x = entry.baseX; });
+          proceduralBones.forEach((entry) => {
+            entry.bone.rotation.x = entry.baseX;
+            entry.bone.rotation.z = entry.baseZ;
+          });
         }
       }
 
-      async function installIndianMan() {
+      async function installZanZamin() {
         // Show the standing player as soon as its file is ready.
         // Do not wait for the separate walking GLB before adding the player to the world.
-        const baseResult = await loadGLTF(config.indianManModelUrl)
+        const baseResult = await loadGLTF(config.zanZaminModelUrl)
           .then((gltf) => ({ gltf, error: null }))
           .catch((error) => ({ gltf: null, error }));
 
         if (baseResult.gltf && baseResult.gltf.scene) {
-          idleModel = prepareModel(baseResult.gltf.scene, "IndianManStandingModel");
+          idleModel = prepareModel(baseResult.gltf.scene, "ZanZaminStandingModel");
           idleModel.visible = true;
           root.add(idleModel);
           console.info("[Player] Standing character model is visible.");
@@ -141,13 +155,18 @@ window.BRO = window.BRO || {};
 
         if (walkResult.gltf && walkResult.gltf.scene) {
           const walkGltf = walkResult.gltf;
-          walkModel = prepareModel(walkGltf.scene, "IndianManWalkingModel");
+          walkModel = prepareModel(walkGltf.scene, "ZanZaminWalkingModel");
           walkModel.visible = false;
           root.add(walkModel);
 
           const clips = Array.isArray(walkGltf.animations) ? walkGltf.animations : [];
           proceduralWalkAvailable = prepareProceduralWalk(walkModel);
-          if (clips.length) {
+
+          // Prefer the corrected rig-driven stride whenever the required leg bones exist.
+          // Use the GLB's embedded clip only as a fallback for rigs we cannot identify.
+          if (proceduralWalkAvailable) {
+            console.info("[Player] ZAN ZAMIN procedural stride enabled; leg motion uses local Z.");
+          } else if (clips.length) {
             mixer = new THREE.AnimationMixer(walkModel);
             const walkClip = clips.find((clip) => /walk/i.test(clip.name)) ||
               clips.find((clip) => /run|move/i.test(clip.name)) || clips[0];
@@ -173,31 +192,31 @@ window.BRO = window.BRO || {};
               idleAction.play();
               idleAction.setEffectiveWeight(0);
             }
-            console.info("[Player] Tripo character animation clips:", clips.map((clip) => clip.name));
+            console.info("[Player] Walking GLB animation clips (fallback):", clips.map((clip) => clip.name));
           } else {
-            console.warn("[Player] Walking GLB loaded but contains no animation clips.");
+            console.warn("[Player] Walking GLB has no recognizable leg rig or animation clips.");
           }
         }
 
         if ((walkAnimationAvailable || proceduralWalkAvailable) && walkModel) {
-          console.info("[Player] Indian Man walk animation is ready.", {
+          console.info("[Player] ZAN ZAMIN walk animation is ready.", {
             clipAnimation: walkAnimationAvailable,
             riggedProceduralAnimation: proceduralWalkAvailable
           });
         } else if (idleModel) {
-          console.warn("[Player] Indian Man standing model is ready; walk animation was not found.");
+          console.warn("[Player] ZAN ZAMIN standing model is ready; walk animation was not found.");
         }
 
         if (!idleModel && !walkModel) {
-          console.error("[Player] Both configured Indian Man GLB files failed to load.", {
+          console.error("[Player] Both configured ZAN ZAMIN GLB files failed to load.", {
             standing: baseResult.error,
             walking: walkResult.error
           });
         }
       }
 
-      window.BRO.characterReady = installIndianMan().catch((error) => {
-        console.error("[Player] Could not install Indian Man model:", error);
+      window.BRO.characterReady = installZanZamin().catch((error) => {
+        console.error("[Player] Could not install ZAN ZAMIN model:", error);
         return false;
       });
 
