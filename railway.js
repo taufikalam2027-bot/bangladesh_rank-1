@@ -35,6 +35,7 @@ window.BRO.Railway = (() => {
   let engineGain = null;
   let trainHeadX = TRACK.startX;
   let trainStopped = false;
+  let trainWheelNodes = [];
   let stationDwell = 0;
   let stationApproachAnnounced = false;
   let stationArrivalAnnounced = false;
@@ -121,13 +122,28 @@ window.BRO.Railway = (() => {
       const group = new THREE.Group();
       group.name = "HuggingFaceRailLineTrack";
       const count = Math.ceil(TRACK.length / tileLength);
-      for (let index = 0; index < count; index++) {
-        const segment = template.clone(true);
-        segment.position.x += TRACK.startX + tileLength / 2 + index * tileLength;
-        segment.position.z += TRACK.centerZ;
-        group.add(segment);
-      }
-
+      template.updateMatrixWorld(true);
+      const sourceMeshes = [];
+      template.traverse((object) => {
+        if (object.isMesh && !object.isSkinnedMesh && object.geometry) sourceMeshes.push(object);
+      });
+      if (!sourceMeshes.length) throw new Error("Rail segment contains no static meshes.");
+      // Keep all 200 track tiles while reducing repeated draw calls with GPU instancing.
+      sourceMeshes.forEach((source, meshIndex) => {
+        const instances = new THREE.InstancedMesh(source.geometry, source.material, count);
+        instances.name = "RailLine_InstancedPart_" + meshIndex;
+        instances.castShadow = false;
+        instances.receiveShadow = false;
+        instances.frustumCulled = true;
+        for (let index = 0; index < count; index++) {
+          const tileX = TRACK.startX + tileLength / 2 + index * tileLength;
+          const tileTransform = new THREE.Matrix4().makeTranslation(tileX, 0, TRACK.centerZ);
+          instances.setMatrixAt(index, tileTransform.multiply(source.matrixWorld));
+        }
+        instances.instanceMatrix.needsUpdate = true;
+        instances.computeBoundingSphere();
+        group.add(instances);
+      });
       scene.add(group);
       trackRoot = group;
       console.info("[Railway] Repeated Hugging Face rail-line sections placed:", count);
@@ -252,10 +268,6 @@ window.BRO.Railway = (() => {
     engineGain.gain.setTargetAtTime(volume, audioContext.currentTime, 0.55);
   }
 
-  function delay(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
-  }
-
   async function loadTrain() {
     if (trainConsist && trainCarriagesAttached >= 11) return Promise.resolve(trainConsist);
     if (trainLoadPromise) return trainLoadPromise;
@@ -268,6 +280,10 @@ window.BRO.Railway = (() => {
       engine.position.set(0, 0, 0);
       consist.add(engine);
 
+      trainWheelNodes = [];
+      engine.traverse((object) => {
+        if (object.isMesh && /wheel|tyre|tire/i.test(object.name || "")) trainWheelNodes.push(object);
+      });
       trainConsist = consist;
       trainCarriagesAttached = 0;
       trainHeadX = TRACK.startX + 300;
@@ -282,23 +298,18 @@ window.BRO.Railway = (() => {
       const firstCarX = -(
         TRAIN.engineLength / 2 + TRAIN.carriageGap + TRAIN.carriageLength / 2
       );
-      for (let index = 0; index < 11; index++) {
-        const carriage = await window.BRO.TrainCarriages.create(index + 1);
-        carriage.position.set(
-          firstCarX - index * (TRAIN.carriageLength + TRAIN.carriageGap),
-          0,
-          0
-        );
-        consist.add(carriage);
-        trainCarriagesAttached = index + 1;
-        console.info("[Railway] Carriage coupled:", trainCarriagesAttached, "/ 11");
-        if (index < 10) await delay(320);
-      }
+      const carriageFleet = await window.BRO.TrainCarriages.createFleet(
+        11, firstCarX, TRAIN.carriageLength + TRAIN.carriageGap
+      );
+      consist.add(carriageFleet);
+      trainCarriagesAttached = 11;
+      console.info("[Railway] All 11 carriages instanced and coupled.");
       return consist;
     })().catch((error) => {
       console.error("[Railway] Train GLB load failed:", error);
       if (trainConsist) scene.remove(trainConsist);
       trainConsist = null;
+      trainWheelNodes = [];
       trainCarriagesAttached = 0;
       trainLoadPromise = null;
       return null;
@@ -323,6 +334,7 @@ window.BRO.Railway = (() => {
     } else {
       trainHeadX += TRAIN.speed * dt;
       trainConsist.position.x = trainHeadX;
+      trainWheelNodes.forEach((wheel) => { wheel.rotation.z += (TRAIN.speed * dt) / 0.48; });
     }
 
     // Lower the crossing gates before the engine reaches the road. Keep them
