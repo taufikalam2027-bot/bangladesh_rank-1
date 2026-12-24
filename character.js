@@ -43,43 +43,12 @@ window.BRO = window.BRO || {};
     return model;
   }
 
-  function createFallback() {
-    const fallback = new THREE.Group();
-    fallback.name = "PlayerFallback";
-    const skin = new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.72 });
-    const shirt = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.82 });
-    const pants = new THREE.MeshStandardMaterial({ color: 0x26364a, roughness: 0.9 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x171717, roughness: 0.9 });
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.95, 0.4), shirt);
-    torso.position.y = 1.35;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 10), skin);
-    head.position.y = 2.05;
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.255, 12, 7, 0, Math.PI * 2, 0, Math.PI * 0.48), dark);
-    hair.position.y = 2.12;
-    const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.78, 0.28), pants);
-    leftLeg.position.set(-0.19, 0.48, 0);
-    const rightLeg = leftLeg.clone();
-    rightLeg.position.x = 0.19;
-    const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.78, 0.22), shirt);
-    leftArm.position.set(-0.48, 1.35, 0);
-    const rightArm = leftArm.clone();
-    rightArm.position.x = 0.48;
-    fallback.add(torso, head, hair, leftLeg, rightLeg, leftArm, rightArm);
-    fallback.traverse((obj) => {
-      if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; }
-    });
-    return fallback;
-  }
-
   window.BRO.Character = {
     create(scene) {
       const root = new THREE.Group();
       root.name = "PlayerCharacter";
       root.position.set(4, 0, 12);
       scene.add(root);
-
-      const fallback = createFallback();
-      root.add(fallback);
 
       let idleModel = null;
       let walkModel = null;
@@ -89,9 +58,6 @@ window.BRO = window.BRO || {};
       let idleAction = null;
       let activeAction = null;
       let walkAnimationAvailable = false;
-      let wasMoving = false;
-      let fallbackMotionTime = 0;
-
       async function installIndianMan() {
         const basePromise = loadGLTF(config.indianManModelUrl)
           .then((gltf) => ({ gltf, error: null }))
@@ -153,17 +119,8 @@ window.BRO = window.BRO || {};
           console.warn("[Player] Indian Man standing model is ready; walk animation was not found.");
         }
 
-        if (idleModel || walkModel) {
-          root.remove(fallback);
-          fallback.traverse((obj) => {
-            if (obj.isMesh) {
-              obj.geometry.dispose();
-              if (Array.isArray(obj.material)) obj.material.forEach((mat) => mat.dispose());
-              else obj.material.dispose();
-            }
-          });
-        } else {
-          console.error("[Player] Both Indian Man GLB files failed to load.", {
+        if (!idleModel && !walkModel) {
+          console.error("[Player] Both configured Indian Man GLB files failed to load.", {
             standing: baseResult.error,
             walking: walkResult.error
           });
@@ -206,14 +163,7 @@ window.BRO = window.BRO || {};
             }
           }
 
-          if (!idleModel && !walkModel) {
-            fallbackMotionTime += dt * 9;
-            fallback.children[3].rotation.x = moving ? Math.sin(fallbackMotionTime) * 0.55 : fallback.children[3].rotation.x * 0.82;
-            fallback.children[4].rotation.x = moving ? -Math.sin(fallbackMotionTime) * 0.55 : fallback.children[4].rotation.x * 0.82;
-            fallback.children[5].rotation.x = moving ? -Math.sin(fallbackMotionTime) * 0.35 : fallback.children[5].rotation.x * 0.82;
-            fallback.children[6].rotation.x = moving ? Math.sin(fallbackMotionTime) * 0.35 : fallback.children[6].rotation.x * 0.82;
-          }
-          wasMoving = wantsWalk;
+
         }
       };
     }
