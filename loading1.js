@@ -103,8 +103,18 @@ function frame(now){
  const elapsed=now-introStart;
  const next=Math.min(scenes.length-1,Math.floor(elapsed/1000));
  if(next!==index)setScene(next);
- const s=scenes[index];
- draw(s[3],now);
+ const s=scenes[index]||scenes[0];
+ try {
+   draw(s[3],now);
+ } catch(error) {
+   // Keep the intro alive even if one scene's canvas drawing fails.
+   console.error("[Intro] Scene render failed:",error);
+   ctx.setTransform(D,0,0,D,0,0);
+   ctx.fillStyle="#397b62";ctx.fillRect(0,0,W,H);
+   ctx.fillStyle="#ffffff";ctx.textAlign="center";
+   ctx.font="bold 32px Arial";ctx.fillText("BANGLADESH RANK ONE",W/2,H/2-12);
+   ctx.font="16px Arial";ctx.fillText("বাংলাদেশের পথে যাত্রা শুরু হচ্ছে...",W/2,H/2+28);
+ }
  fill.style.width=(Math.min(100,elapsed/10000*100))+"%";
  const stream=window.BRO&&window.BRO.AssetStreaming;
  if(stream)bottom.textContent="3D ASSETS • "+stream.ready+" READY • "+stream.active+" LOADING";
