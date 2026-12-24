@@ -98,8 +98,8 @@ window.BRO.VehicleModels = {
       this.loaded.bus = true;
       console.info("Hanif bus 3D model loaded.");
     } catch (error) {
-      busObj.mesh.visible = false;
-      console.error("Hanif bus GLB failed; no backup bus model will be shown.", error);
+      // Keep the existing in-world bus as a backup if the uploaded GLB cannot load.
+      console.error("Hanif bus GLB failed; keeping the existing bus model.", error);
     }
   },
 
