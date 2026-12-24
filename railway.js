@@ -176,7 +176,7 @@ window.BRO.Railway = (() => {
       if (!AudioCtor) return false;
       audioContext = new AudioCtor();
     }
-    if (audioContext.state === "suspended") audioContext.resume();
+    if (audioContext.state === "suspended") audioContext.resume().catch(() => {});
     return true;
   }
 
