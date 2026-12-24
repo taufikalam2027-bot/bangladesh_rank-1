@@ -121,20 +121,23 @@ window.BRO = window.BRO || {};
       }
 
       async function installIndianMan() {
-        const basePromise = loadGLTF(config.indianManModelUrl)
+        // Show the standing player as soon as its file is ready.
+        // Do not wait for the separate walking GLB before adding the player to the world.
+        const baseResult = await loadGLTF(config.indianManModelUrl)
           .then((gltf) => ({ gltf, error: null }))
           .catch((error) => ({ gltf: null, error }));
-        const walkPromise = loadGLTF(config.indianManWalkModelUrl)
-          .then((gltf) => ({ gltf, error: null }))
-          .catch((error) => ({ gltf: null, error }));
-
-        const [baseResult, walkResult] = await Promise.all([basePromise, walkPromise]);
 
         if (baseResult.gltf && baseResult.gltf.scene) {
           idleModel = prepareModel(baseResult.gltf.scene, "IndianManStandingModel");
           idleModel.visible = true;
           root.add(idleModel);
+          console.info("[Player] Standing character model is visible.");
         }
+
+        // Load the animated walking model afterward; the standing player stays visible meanwhile.
+        const walkResult = await loadGLTF(config.indianManWalkModelUrl)
+          .then((gltf) => ({ gltf, error: null }))
+          .catch((error) => ({ gltf: null, error }));
 
         if (walkResult.gltf && walkResult.gltf.scene) {
           const walkGltf = walkResult.gltf;
@@ -193,8 +196,9 @@ window.BRO = window.BRO || {};
         }
       }
 
-      installIndianMan().catch((error) => {
+      window.BRO.characterReady = installIndianMan().catch((error) => {
         console.error("[Player] Could not install Indian Man model:", error);
+        return false;
       });
 
       return {
