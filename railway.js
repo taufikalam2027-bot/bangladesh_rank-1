@@ -41,11 +41,14 @@ window.BRO.Railway = (() => {
     carriageLength: 8.2,
     carriageGap: 1.1
   });
-  const TRAIN_TAIL_OFFSET = -(
-    TRAIN.engineLength / 2 + TRAIN.carriageGap + TRAIN.carriageLength / 2 +
-    (11 - 1) * (TRAIN.carriageLength + TRAIN.carriageGap) +
-    TRAIN.carriageLength / 2
-  );
+  function getTrainTailOffset() {
+    if (trainCarriagesAttached <= 0) return -TRAIN.engineLength / 2;
+    const lastCarriageCenter = -(
+      TRAIN.engineLength / 2 + TRAIN.carriageGap + TRAIN.carriageLength / 2 +
+      (trainCarriagesAttached - 1) * (TRAIN.carriageLength + TRAIN.carriageGap)
+    );
+    return lastCarriageCenter - TRAIN.carriageLength / 2;
+  }
 
   const material = (color, extra = {}) =>
     new THREE.MeshStandardMaterial({ color, roughness: 0.78, ...extra });
@@ -59,57 +62,77 @@ window.BRO.Railway = (() => {
     return mesh;
   }
 
-  function buildTrack() {
-    const ballast = material(0x68645b);
-    const sleeperMat = material(0x51463a);
-    const steel = material(0x777f83, { metalness: 0.82, roughness: 0.28 });
-    const warningYellow = material(0xf0c52e);
-    const ballastBed = new THREE.Mesh(new THREE.BoxGeometry(TRACK.length, 0.22, 5.2), ballast);
-    ballastBed.position.set(0, 0.06, TRACK.centerZ);
-    scene.add(ballastBed);
+  async function loadTrack() {
+    if (trackRoot) return trackRoot;
+    if (trackLoadPromise) return trackLoadPromise;
+    if (!scene || !window.BRO.VehicleModels) return null;
 
-    // Individual sleepers make the line readable from the road and from above.
-    const sleeperGeometry = new THREE.BoxGeometry(2.6, 0.16, 0.24);
-    const sleeperCount = 500;
-    const sleepers = new THREE.InstancedMesh(sleeperGeometry, sleeperMat, sleeperCount);
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < sleeperCount; i++) {
-      const x = TRACK.startX + (i / (sleeperCount - 1)) * TRACK.length;
-      dummy.position.set(x, 0.22, TRACK.centerZ);
-      dummy.rotation.set(0, 0, 0);
-      dummy.updateMatrix();
-      sleepers.setMatrixAt(i, dummy.matrix);
+    const url = (window.BRO.CONFIG || {}).railLineModelUrl;
+    if (!url) {
+      console.error("[Railway] railLineModelUrl is missing.");
+      return null;
     }
-    sleepers.instanceMatrix.needsUpdate = true;
-    scene.add(sleepers);
 
-    [-TRACK.railSpacing / 2, TRACK.railSpacing / 2].forEach(zOffset => {
-      const rail = new THREE.Mesh(
-        new THREE.BoxGeometry(TRACK.length, 0.22, 0.16),
-        steel
-      );
-      rail.position.set(0, 0.37, TRACK.centerZ + zOffset);
-      rail.castShadow = true;
-      scene.add(rail);
-    });
+    trackLoadPromise = (async () => {
+      const bytes = await window.BRO.VehicleModels.readModel(url);
+      const gltf = await window.BRO.VehicleModels.parseAsset(bytes);
+      window.BRO.VehicleModels.releaseModel(url);
+      const template = gltf.scene;
+      template.name = "RailLineSegmentPrototype";
+      template.updateMatrixWorld(true);
 
-    // Yellow/black road markings and textured-looking crossing panels.
-    [-1, 1].forEach(side => {
-      const panel = addBox(scene, 22, 0.12, 2.2, warningYellow, 0, 0.12, side * 2.0);
-      panel.material = material(0xd6c9a2);
-      for (let i = -9; i <= 9; i += 3) {
-        const stripe = addBox(scene, 1.15, 0.025, 2.25, material(0x292b29), i, 0.19, side * 2.0);
-        stripe.rotation.y = 0.0;
+      let bounds = new THREE.Box3().setFromObject(template);
+      let size = bounds.getSize(new THREE.Vector3());
+      // The supplied segment is already aligned along local X; rotate only if a future export changes axes.
+      if (size.z > size.x) {
+        template.rotation.y = Math.PI / 2;
+        template.updateMatrixWorld(true);
+        bounds = new THREE.Box3().setFromObject(template);
+        size = bounds.getSize(new THREE.Vector3());
       }
+      if (size.x < 0.001 || size.z < 0.001) {
+        throw new Error("Rail segment has invalid dimensions.");
+      }
+
+      // Each source piece is about one metre long and 0.32 m wide.
+      // Scale it to a five-metre track tile while preserving its proportions.
+      const tileLength = 5;
+      template.scale.multiplyScalar(tileLength / size.x);
+      template.updateMatrixWorld(true);
+      bounds = new THREE.Box3().setFromObject(template);
+      const center = bounds.getCenter(new THREE.Vector3());
+      template.position.x -= center.x;
+      template.position.y -= bounds.min.y;
+      template.position.z -= center.z;
+
+      template.traverse((object) => {
+        if (!object.isMesh) return;
+        object.castShadow = false;
+        object.receiveShadow = false;
+        object.frustumCulled = true;
+      });
+
+      const group = new THREE.Group();
+      group.name = "HuggingFaceRailLineTrack";
+      const count = Math.ceil(TRACK.length / tileLength);
+      for (let index = 0; index < count; index++) {
+        const segment = template.clone(true);
+        segment.position.x += TRACK.startX + tileLength / 2 + index * tileLength;
+        segment.position.z += TRACK.centerZ;
+        group.add(segment);
+      }
+
+      scene.add(group);
+      trackRoot = group;
+      console.info("[Railway] Repeated Hugging Face rail-line sections placed:", count);
+      return trackRoot;
+    })().catch((error) => {
+      trackLoadPromise = null;
+      console.error("[Railway] Rail-line GLB failed to load:", error);
+      return null;
     });
 
-    // Low railway boundary markers at regular intervals.
-    const markerMat = material(0xe8e4d8);
-    for (let x = -480; x <= 480; x += 40) {
-      [-4.2, 4.2].forEach(z => {
-        addBox(scene, 0.16, 0.65, 0.16, markerMat, x, 0.38, z);
-      });
-    }
+    return trackLoadPromise;
   }
 
   function createGate(z, side) {
@@ -199,58 +222,82 @@ window.BRO.Railway = (() => {
     });
   }
 
-  function loadTrain() {
-    if (trainConsist) return Promise.resolve(trainConsist);
+  function startEngineSound() {
+    if (engineOscillator || !ensureAudio() || !audioContext) return;
+    engineOscillator = audioContext.createOscillator();
+    engineFilter = audioContext.createBiquadFilter();
+    engineGain = audioContext.createGain();
+    engineOscillator.type = "sawtooth";
+    engineOscillator.frequency.value = 52;
+    engineFilter.type = "lowpass";
+    engineFilter.frequency.value = 155;
+    engineGain.gain.value = 0.0001;
+    engineOscillator.connect(engineFilter);
+    engineFilter.connect(engineGain);
+    engineGain.connect(audioContext.destination);
+    engineOscillator.start();
+  }
+
+  function updateEngineSound() {
+    if (!trainConsist) return;
+    if (!engineOscillator) startEngineSound();
+    if (!engineGain || !audioContext || audioContext.state !== "running") return;
+    const volume = trainStopped ? 0.004 : 0.018;
+    engineGain.gain.setTargetAtTime(volume, audioContext.currentTime, 0.55);
+  }
+
+  function delay(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  async function loadTrain() {
+    if (trainConsist && trainCarriagesAttached >= 11) return Promise.resolve(trainConsist);
     if (trainLoadPromise) return trainLoadPromise;
     if (!scene || !window.BRO.TrainEngine || !window.BRO.TrainCarriages) return Promise.resolve(null);
 
     trainLoadPromise = (async () => {
-      const carriageModules = [
-        window.BRO.TrainCarriage01.load(),
-        window.BRO.TrainCarriage02.load(),
-        window.BRO.TrainCarriage03.load(),
-        window.BRO.TrainCarriage04.load(),
-        window.BRO.TrainCarriage05.load(),
-        window.BRO.TrainCarriage06.load(),
-        window.BRO.TrainCarriage07.load(),
-        window.BRO.TrainCarriage08.load(),
-        window.BRO.TrainCarriage09.load(),
-        window.BRO.TrainCarriage10.load(),
-        window.BRO.TrainCarriage11.load()
-      ];
-      const [engine, ...carriages] = await Promise.all([
-        window.BRO.TrainEngine.load(),
-        ...carriageModules
-      ]);
-
+      const engine = await window.BRO.TrainEngine.load();
       const consist = new THREE.Group();
       consist.name = "BangladeshDieselTrain";
       engine.position.set(0, 0, 0);
       consist.add(engine);
 
+      trainConsist = consist;
+      trainCarriagesAttached = 0;
+      trainHeadX = TRACK.startX + 300;
+      trainStopped = false;
+      stationApproachAnnounced = false;
+      stationArrivalAnnounced = false;
+      stationDepartureAnnounced = false;
+      consist.position.set(trainHeadX, 0, TRACK.centerZ);
+      scene.add(consist);
+      console.info("[Railway] Diesel engine entered first; carriages will couple in sequence.");
+
       const firstCarX = -(
         TRAIN.engineLength / 2 + TRAIN.carriageGap + TRAIN.carriageLength / 2
       );
-      carriages.forEach((carriage, index) => {
+      for (let index = 0; index < 11; index++) {
+        const carriage = await window.BRO.TrainCarriages.create(index + 1);
         carriage.position.set(
           firstCarX - index * (TRAIN.carriageLength + TRAIN.carriageGap),
           0,
           0
         );
         consist.add(carriage);
-      });
-
-      trainConsist = consist;
-      trainHeadX = TRACK.startX;
-      consist.position.set(trainHeadX, 0, TRACK.centerZ);
-      scene.add(consist);
-      console.info("[Railway] Separate diesel engine and 11 carriages loaded on approach.");
+        trainCarriagesAttached = index + 1;
+        console.info("[Railway] Carriage coupled:", trainCarriagesAttached, "/ 11");
+        if (index < 10) await delay(320);
+      }
       return consist;
     })().catch((error) => {
-      trainLoadPromise = null;
       console.error("[Railway] Train GLB load failed:", error);
+      if (trainConsist) scene.remove(trainConsist);
+      trainConsist = null;
+      trainCarriagesAttached = 0;
+      trainLoadPromise = null;
       return null;
     });
+
     return trainLoadPromise;
   }
 
@@ -274,7 +321,7 @@ window.BRO.Railway = (() => {
 
     // Lower the crossing gates before the engine reaches the road. Keep them
     // down until the last carriage has cleared the crossing.
-    const tailRearX = trainHeadX + TRAIN_TAIL_OFFSET;
+    const tailRearX = trainHeadX + getTrainTailOffset();
     setTrainApproaching(trainHeadX >= -75 && tailRearX <= TRACK.crossingHalfWidth + 3);
 
     if (!stationApproachAnnounced && trainHeadX >= TRAIN.stationX - 60) {
@@ -293,7 +340,7 @@ window.BRO.Railway = (() => {
     }
 
     // Loop only after the rear of the complete train has left the track.
-    const totalLength = Math.abs(TRAIN_TAIL_OFFSET) + TRAIN.carriageLength / 2;
+    const totalLength = Math.abs(getTrainTailOffset());
     if (!trainStopped && trainHeadX > TRACK.endX + totalLength + 10) {
       trainHeadX = TRACK.startX - totalLength - 10;
       trainConsist.position.x = trainHeadX;
@@ -311,10 +358,9 @@ window.BRO.Railway = (() => {
     const unlockAudio = () => { ensureAudio(); };
     window.addEventListener("pointerdown", unlockAudio, { once: true });
     window.addEventListener("keydown", unlockAudio, { once: true });
-    buildTrack();
     buildCrossing();
     built = true;
-    console.info("[Railway] 1 km railway and automatic crossing system ready.");
+    console.info("[Railway] Automatic crossing, warning lamps and barrier system ready.");
   }
 
   function setTrainApproaching(active) {
@@ -334,13 +380,14 @@ window.BRO.Railway = (() => {
     if (!built) return;
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
     updateTrain(dt);
+    updateEngineSound();
     const target = warningActive ? 1 : 0;
     const duration = 3.2;
     gateProgress += (target - gateProgress) * Math.min(1, dt / duration);
     if (Math.abs(target - gateProgress) < 0.002) gateProgress = target;
 
-    // Gate arms rotate down smoothly across the road.
-    // Arms lie across the road when closed (warning active) and lift vertically when open.\n    const angle = (1 - gateProgress) * (Math.PI / 2);
+    // Progress 0 is open/raised; progress 1 is closed across the road.
+    const angle = (1 - gateProgress) * (Math.PI / 2);
     gates.forEach(gate => {
       gate.pivot.rotation.z = gate.side < 0 ? -angle : -angle;
     });
@@ -377,6 +424,8 @@ window.BRO.Railway = (() => {
     update,
     setTrainApproaching,
     getTrackPosition,
+    ensureTrackLoaded: loadTrack,
+    getAudioContext: () => { ensureAudio(); return audioContext; },
     ensureTrainLoaded: loadTrain,
     track: TRACK
   };
