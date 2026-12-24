@@ -92,12 +92,14 @@ window.BRO.VehicleModels = {
         }
         if (/wiper/i.test(name)) busObj.importedWipers.push(node);
       });
+      busObj.mesh.visible = true;
       busObj.mesh.add(model);
       busObj.importedModel = model;
       this.loaded.bus = true;
       console.info("Hanif bus 3D model loaded.");
     } catch (error) {
-      console.error("Hanif bus GLB failed; no procedural bus will be shown.", error);
+      busObj.mesh.visible = false;
+      console.error("Hanif bus GLB failed; no backup bus model will be shown.", error);
     }
   },
 
