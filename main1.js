@@ -11,6 +11,48 @@ window.addEventListener("load", () => {
   if (window.BRO.Station) window.BRO.Station.build(state.scene);
   window.BRO.Cheats1.init(state);
 
+  // Spawn-area GLB models. These are queued during the intro so they can
+  // become visible behind the slideshow before gameplay is revealed.
+  const houseSites = [
+    {
+      key: "ColorfulHouse", x: 18, z: -12,
+      load: async () => {
+        const root = await window.BRO.ColorfulHouse.load(state.scene, 18, -12);
+        if (root) window.BRO.HouseModelUtils.cloneMany(state.scene, root, [
+          [-42, -520], [42, -380], [-42, -220], [42, -80],
+          [-42, 105], [42, 265], [-42, 430], [42, 545]
+        ]);
+        return root;
+      }
+    },
+    {
+      key: "ApartmentBuilding", x: -16, z: -28,
+      load: async () => {
+        const root = await window.BRO.ApartmentBuilding.load(state.scene, -16, -28);
+        if (root) window.BRO.HouseModelUtils.cloneMany(state.scene, root, [
+          [42, -485], [-42, -335], [42, -180], [-42, -25],
+          [42, 135], [-42, 295], [42, 455]
+        ]);
+        return root;
+      }
+    },
+    {
+      key: "ModernHouse", x: 28, z: 205,
+      load: async () => {
+        const root = await window.BRO.ModernHouse.load(state.scene, 28, 205);
+        if (root) window.BRO.HouseModelUtils.cloneMany(state.scene, root, [
+          [-115, -410], [115, -270], [-115, -80],
+          [115, 105], [-115, 285], [115, 460], [300, -35]
+        ]);
+        return root;
+      }
+    },
+    {
+      key: "FamilyEntertainment", x: 28, z: 370,
+      load: () => window.BRO.FamilyEntertainment.load(state.scene, 28, 370)
+    }
+  ];
+
   // Stream the assets visible from the starting position first.
   // Keep mobile memory/CPU use lower; desktop can decode one more asset at a time.
   const startedAt = performance.now();
@@ -170,7 +212,16 @@ window.addEventListener("load", () => {
     const dt = Math.min(accumulator, 0.1);
     accumulator = 0;
 
-    runNearbyAssetLoads(now);
+    try {
+      runNearbyAssetLoads(now);
+      streamStats.schedulerError = null;
+    } catch (error) {
+      streamStats.schedulerError = String(error && error.message ? error.message : error);
+      if (streamStats.lastLoggedSchedulerError !== streamStats.schedulerError) {
+        console.error("[AssetStream] Scheduler stopped by an error:", error);
+        streamStats.lastLoggedSchedulerError = streamStats.schedulerError;
+      }
+    }
     window.BRO.Traffic1.update(state, dt);
     if (window.BRO.PedestrianNPCs) window.BRO.PedestrianNPCs.update(dt);
     const active = state.inBus ? state.activeBus.mesh :
