@@ -134,7 +134,13 @@ window.addEventListener("load", () => {
     }
 
     // Train engine and the eleven carriage instances are loaded only near the station.
-    if (now - startedAt > 18000 && !requested.has("StationTrain") && distance(118, 6.1) < 70) {
+    if (
+      now - startedAt > 18000 &&
+      !requested.has("StationTrain") &&
+      requested.has("RailwayTrack") &&
+      requested.has("StationModel") &&
+      distance(118, 6.1) < 260
+    ) {
       startAssetJob("StationTrain", () => window.BRO.Railway.ensureTrainLoaded());
       return;
     }
