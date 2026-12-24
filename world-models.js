@@ -42,6 +42,7 @@ window.BRO.WorldModels = {
       const model = sourceModel.clone(true);
       model.name = vehicle.mesh.name + "_UserGLB";
       vehicle.mesh.add(model);
+      vehicle.mesh.visible = true;
       vehicle.importedModel = model;
     });
     console.info("[Traffic] Reused the supplied decorated truck GLB for traffic copies.");
@@ -61,7 +62,8 @@ window.BRO.WorldModels = {
       this.policeLoaded = true;
       console.info("Loaded original police pickup GLB.");
     } catch (error) {
-      console.error("Police pickup GLB failed; keeping the existing vehicle.", error);
+      vehicle.mesh.visible = false;
+      console.error("Police pickup GLB failed; no backup vehicle model will be shown.", error);
     }
   }
 };
