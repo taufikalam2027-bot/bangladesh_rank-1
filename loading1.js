@@ -2,12 +2,12 @@
 const overlay=document.getElementById("intro-overlay");if(!overlay)return;
 const cfg=(window.BRO&&window.BRO.CONFIG)||{};
 overlay.innerHTML="";
-overlay.style.cssText="position:fixed;inset:0;z-index:100;background:#142c25;overflow:hidden;display:block;color:white";
-const canvas=document.createElement("canvas");canvas.style.cssText="position:absolute;inset:0;width:100%;height:100%";overlay.appendChild(canvas);
+overlay.style.cssText="position:fixed;inset:0;z-index:100;background:rgba(2,14,12,.16);overflow:hidden;display:block;color:white";
+const canvas=document.createElement("canvas");canvas.style.cssText="position:absolute;inset:0;width:100%;height:100%;opacity:.46";overlay.appendChild(canvas);
 const ctx=canvas.getContext("2d");
 const top=document.createElement("div");top.textContent="BRO   •   BANGLADESH RANK ONE                                      OPEN WORLD";
 top.style.cssText="position:absolute;top:5%;left:5%;right:5%;font:800 12px Arial;letter-spacing:3px;text-shadow:0 2px 12px #000";overlay.appendChild(top);
-const copy=document.createElement("div");copy.style.cssText="position:absolute;left:8%;bottom:17%;text-shadow:0 3px 18px #000;max-width:85%";overlay.appendChild(copy);
+const copy=document.createElement("div");copy.style.cssText="position:absolute;left:8%;bottom:17%;text-shadow:0 3px 18px #000;max-width:85%;padding:18px 22px;border-radius:14px;background:rgba(3,18,15,.36);backdrop-filter:blur(3px)";overlay.appendChild(copy);
 const kicker=document.createElement("div"),title=document.createElement("div"),sub=document.createElement("div");
 kicker.style.cssText="font:bold 12px Arial;letter-spacing:4px;color:#f6d27b;margin-bottom:12px";
 title.style.cssText="font:900 clamp(32px,6vw,82px) Arial;line-height:1.08";
@@ -117,7 +117,7 @@ function frame(now){
  }
  fill.style.width=(Math.min(100,elapsed/10000*100))+"%";
  const stream=window.BRO&&window.BRO.AssetStreaming;
- if(stream)bottom.textContent="3D ASSETS • "+stream.ready+" READY • "+stream.active+" LOADING";
+ if(stream)bottom.textContent="3D ASSETS • "+stream.ready+" READY • "+stream.active+" LOADING • "+stream.failed+" FAILED";
  if(elapsed<10000)raf=requestAnimationFrame(frame);else finishIntro();
 }
 function play(){
