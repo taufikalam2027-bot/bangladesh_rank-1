@@ -74,7 +74,7 @@ window.BRO.PedestrianNPCs = (() => {
       .filter(site => !site.loaded && !site.loading)
       .map(site => ({ site, distance: Math.hypot(position.x - site.x, position.z - site.z) }))
       .sort((a, b) => a.distance - b.distance)[0];
-    if (!next || next.distance > 28) return null;
+    // Stream the nearest roadside walker early enough that players can see them approaching.\n    if (!next || next.distance > 110) return null;
     const site = next.site;
     site.loading = true;
     pending.add(site.name);
