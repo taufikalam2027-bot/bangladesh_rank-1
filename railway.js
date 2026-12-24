@@ -395,7 +395,7 @@ window.BRO.Railway = (() => {
     // Progress 0 is open/raised; progress 1 is closed across the road.
     const angle = (1 - gateProgress) * (Math.PI / 2);
     gates.forEach(gate => {
-      gate.pivot.rotation.z = gate.side < 0 ? -angle : -angle;
+      gate.pivot.rotation.z = angle;
     });
 
     // Alternating red lamps flash only while the train warning is active.
