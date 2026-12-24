@@ -69,32 +69,21 @@ window.addEventListener("load", () => {
   }
 
   function runNearbyAssetLoads(now) {
-    if (activeAssetJob || now - startedAt < 7000) return;
+    if (activeAssetJob || now - startedAt < 3500) return;
     const p = state.player.mesh.position;
     const distance = (x, z) => Math.hypot(p.x - x, p.z - z);
-    const stationDistance = distance(118, 6.1);
-
-    // Load the user's rail segment first, then the station building, one large GLB at a time.
-    if (!requested.has("RailwayTrack") && stationDistance < 260 && window.BRO.Railway) {
-      startAssetJob("RailwayTrack", () => window.BRO.Railway.ensureTrackLoaded());
-      return;
+    const canRetry = (key) => !requested.has(key) && (retryAfter.get(key) || 0) <= now;
+    // Core railway assets stream at startup, one large GLB at a time.
+    // A failed URL retries later without blocking the next railway asset.
+    if (canRetry("RailwayTrack") && window.BRO.Railway) {
+      if (startAssetJob("RailwayTrack", () => window.BRO.Railway.ensureTrackLoaded())) return;
     }
-    if (!requested.has("StationModel") && stationDistance < 260 && window.BRO.Station) {
-      startAssetJob("StationModel", () => window.BRO.Station.ensureModelLoaded());
-      return;
+    if (canRetry("StationModel") && window.BRO.Station) {
+      if (startAssetJob("StationModel", () => window.BRO.Station.ensureModelLoaded())) return;
     }
-
-    // Start the locomotive as soon as the supplied railway and station are in place.
-    // This takes priority over optional pedestrian, bus, house and traffic assets.
-    if (
-      now - startedAt > 18000 &&
-      !requested.has("StationTrain") &&
-      requested.has("RailwayTrack") &&
-      requested.has("StationModel") &&
-      stationDistance < 260
-    ) {
-      startAssetJob("StationTrain", () => window.BRO.Railway.ensureTrainLoaded());
-      return;
+    // The locomotive can still run if a station or track URL is unavailable.
+    if (now - startedAt > 12000 && canRetry("StationTrain") && window.BRO.Railway) {
+      if (startAssetJob("StationTrain", () => window.BRO.Railway.ensureTrainLoaded())) return;
     }
 
     // Pedestrians are small compared with the environment GLBs; stream them early so the roadside is populated.
