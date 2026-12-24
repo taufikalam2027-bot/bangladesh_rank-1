@@ -1,5 +1,6 @@
-window.addEventListener("load", () => {
-  const state = window.BRO.state;
+(() => {
+  const initializeWorldSystems = () => {
+  const state = window.BRO && window.BRO.state;
   if (!state) return;
 
   window.BRO.Character1.enhance(state.player);
@@ -234,4 +235,14 @@ window.addEventListener("load", () => {
     if (window.BRO.Runtime && window.BRO.Runtime.updateZones) window.BRO.Runtime.updateZones(now);
   }
   requestAnimationFrame(tick);
-});
+  };
+
+  // main.js is loaded immediately before this file and creates the scene/player
+  // synchronously. Start GLB streaming now; do not wait for window 'load',
+  // which can be delayed by slow external resources on mobile networks.
+  if (window.BRO && window.BRO.state) {
+    initializeWorldSystems();
+  } else {
+    window.addEventListener("load", initializeWorldSystems, { once: true });
+  }
+})();
