@@ -387,10 +387,11 @@ window.BRO.Railway = (() => {
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
     updateTrain(dt);
     updateEngineSound();
-    const target = warningActive ? 1 : 0;
-    const duration = 3.2;
-    gateProgress += (target - gateProgress) * Math.min(1, dt / duration);
-    if (Math.abs(target - gateProgress) < 0.002) gateProgress = target;
+    // Move the barrier linearly so it is fully down before the locomotive reaches the road.
+    const gateStep = dt / 3.2;
+    gateProgress = warningActive
+      ? Math.min(1, gateProgress + gateStep)
+      : Math.max(0, gateProgress - gateStep);
 
     // Progress 0 is open/raised; progress 1 is closed across the road.
     const angle = (1 - gateProgress) * (Math.PI / 2);
