@@ -336,7 +336,7 @@ window.BRO.Railway = (() => {
     if (Math.abs(target - gateProgress) < 0.002) gateProgress = target;
 
     // Gate arms rotate down smoothly across the road.
-    const angle = gateProgress * (Math.PI / 2);
+    // Arms lie across the road when closed (warning active) and lift vertically when open.\n    const angle = (1 - gateProgress) * (Math.PI / 2);
     gates.forEach(gate => {
       gate.pivot.rotation.z = gate.side < 0 ? -angle : -angle;
     });
